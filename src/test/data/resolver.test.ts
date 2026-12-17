@@ -156,6 +156,20 @@ describe('resolve', () => {
         expect(result.downloads).toEqual([]);
     });
 
+    it('keeps Microsoft apps on the version of the chosen Application', async () => {
+        const icb = '58623bfa-0559-4bc2-ae1c-0979c29fd9e0';
+        const catalog = new FakeCatalog([
+            { id: 'Contoso.Connector.symbols.12345678-0000-0000-0000-000000000001', source: 'as', versions: { '1.0.0.0': [{ id: `Microsoft.IntelligentCloudBase.symbols.${icb}`, range: '24.0.0' }] } },
+            { id: `Microsoft.IntelligentCloudBase.symbols.${icb}`, source: 'ms', versions: { '24.5.1.1': [], '27.5.1.1': [], '27.6.0.1': [] } },
+            { id: 'Microsoft.Application.symbols', source: 'ms', versions: { '27.5.1.1': [] } },
+        ]);
+        const result = await resolve([
+            requirement(WellKnownApp.application, 'Application', '27.0.0.0'),
+            requirement('12345678-0000-0000-0000-000000000001', 'Connector', '1.0.0.0'),
+        ], { installed: [], workspaceApps: [], catalog, options: OPTIONS });
+        expect(result.downloads.find(each => each.appId === icb)?.version.text).toBe('27.5.1.1');
+    });
+
     it('reports what no source has', async () => {
         const result = await resolve([requirement('99999999-0000-0000-0000-000000000000', 'Ghost', '1.0.0.0')], {
             installed: [],

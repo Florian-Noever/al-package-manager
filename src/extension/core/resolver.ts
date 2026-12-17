@@ -1,5 +1,5 @@
-import { compareVersions, formatVersion, versionsEqual } from '../../shared/alVersion';
-import { PackageKind, parsePackageId } from '../../shared/packageId';
+import { compareVersions, formatVersion, sameMinor, versionsEqual } from '../../shared/alVersion';
+import { PackageKind, WellKnownApp, parsePackageId } from '../../shared/packageId';
 import { formatRange, intersectRanges, satisfies } from '../../shared/versionRange';
 import { OriginKind } from './model';
 import { selectVersion } from './versionPolicy';
@@ -108,6 +108,14 @@ export async function resolve(
 ): Promise<ResolveResult> {
     const states = new Map<string, AppState>();
     const queue: Requirement[] = [];
+    const enqueue = (items: readonly Requirement[]): void => {
+        queue.push(...items);
+        for (const item of items) {
+            if (!isSatisfiedLocally(item, context)) {
+                context.catalog.candidates(item.appId, context.signal).catch(() => undefined);
+            }
+        }
+    };
 
     for (const root of roots) {
         states.set(root.appId, {
@@ -118,10 +126,10 @@ export async function resolve(
             decision: { kind: 'download', download: root },
         });
         if (context.options.includeDependencies) {
-            queue.push(...await dependencyRequirements(root, context));
+            enqueue(await dependencyRequirements(root, context));
         }
     }
-    queue.push(...requirements);
+    enqueue(requirements);
 
     while (queue.length > 0) {
         context.signal?.throwIfAborted();
@@ -149,14 +157,14 @@ export async function resolve(
         if (state.decision && decisionSatisfies(state.decision, state.range)) {
             continue;
         }
-        state.decision = await decide(requirement.appId, state, context);
+        state.decision = await decide(requirement.appId, state, context, decidedVersion(states.get(WellKnownApp.application)?.decision));
         if (state.decision.kind === 'workspace') {
             const provider = state.decision.app;
-            queue.push(...provider.requirements.map(each => ({ ...each, origin: { kind: OriginKind.transitive, label: provider.name } })));
+            enqueue(provider.requirements.map(each => ({ ...each, origin: { kind: OriginKind.transitive, label: provider.name } })));
         } else if (state.decision.kind === 'installed' && context.options.includeDependencies) {
-            queue.push(...state.decision.app.requirements);
+            enqueue(state.decision.app.requirements);
         } else if (state.decision.kind === 'download' && context.options.includeDependencies) {
-            queue.push(...await dependencyRequirements(state.decision.download, context));
+            enqueue(await dependencyRequirements(state.decision.download, context));
         }
     }
 
@@ -179,7 +187,7 @@ export async function resolve(
     return { downloads, unresolved };
 }
 
-async function decide(appId: string, state: AppState, context: ResolveContext): Promise<Decision> {
+async function decide(appId: string, state: AppState, context: ResolveContext, applicationVersion: AlVersion | undefined): Promise<Decision> {
     const provider = context.workspaceApps.find(app => app.appId === appId
         && app.key !== context.excludeAppKey
         && app.version !== undefined
@@ -200,7 +208,8 @@ async function decide(appId: string, state: AppState, context: ResolveContext): 
         return { kind: 'unresolved', reason: 'not found on any package source' };
     }
     const versions = await context.catalog.versions(choice.primary, context.signal);
-    const selected = selectVersion(versions, state.range, context.options.select);
+    const selected = alignedWithApplication(choice.primary, versions, state.range, applicationVersion)
+        ?? selectVersion(versions, state.range, context.options.select);
     if (!selected) {
         return { kind: 'unresolved', reason: `no version ${formatRange(state.range)} on ${choice.primary.packageId}` };
     }
@@ -244,6 +253,39 @@ async function dependencyRequirements(download: PlannedDownload, context: Resolv
             origin,
         }];
     });
+}
+
+export function alignedWithApplication<T extends AlVersion>(
+    candidate: CandidatePackage,
+    versions: readonly T[],
+    range: VersionRange,
+    applicationVersion: AlVersion | undefined,
+): T | undefined {
+    const { appId, publisher } = candidate.parsed;
+    if (!applicationVersion || publisher.toLowerCase() !== 'microsoft' || appId === WellKnownApp.application || appId === WellKnownApp.platform) {
+        return undefined;
+    }
+    const allowed = versions.filter(version => satisfies(version, range));
+    return allowed.find(version => versionsEqual(version, applicationVersion))
+        ?? allowed.filter(version => sameMinor(version, applicationVersion)).sort(compareVersions).at(-1);
+}
+
+function decidedVersion(decision: Decision | undefined): AlVersion | undefined {
+    switch (decision?.kind) {
+        case 'workspace':
+            return decision.app.version;
+        case 'installed':
+            return decision.app.version;
+        case 'download':
+            return decision.download.version;
+        default:
+            return undefined;
+    }
+}
+
+function isSatisfiedLocally(requirement: Requirement, context: ResolveContext): boolean {
+    return context.workspaceApps.some(app => app.appId === requirement.appId && app.version !== undefined && satisfies(app.version, requirement.range))
+        || context.installed.some(app => app.appId === requirement.appId && satisfies(app.version, requirement.range));
 }
 
 function decisionSatisfies(decision: Decision, range: VersionRange): boolean {

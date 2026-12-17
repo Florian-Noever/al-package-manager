@@ -332,7 +332,9 @@ function compareHits(a: SearchHit, b: SearchHit, sort: SearchSort, hasText: bool
         case SearchSort.publisher:
             return a.item.publisher.localeCompare(b.item.publisher) || a.item.title.localeCompare(b.item.title);
         case SearchSort.relevance:
-            return (hasText ? b.score - a.score : 0) || a.item.title.localeCompare(b.item.title);
+            return (hasText ? b.score - a.score : 0)
+                || (hasText ? b.variant.versionCount - a.variant.versionCount : 0)
+                || a.item.title.localeCompare(b.item.title);
     }
 }
 
