@@ -1,0 +1,579 @@
+{
+    "name": "al-package-manager",
+    "displayName": "AL Package Manager",
+    "description": "Browse, download and install Business Central apps from NuGet feeds: a package manager for AL in the style of Visual Studio's NuGet Package Manager",
+    "icon": "assets/icon-x512.png",
+    "publisher": "Florian-Noever",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Florian-Noever/al-package-manager"
+    },
+    "bugs": {
+        "url": "https://github.com/Florian-Noever/al-package-manager/issues"
+    },
+    "homepage": "https://github.com/Florian-Noever/al-package-manager",
+    "qna": "https://github.com/Florian-Noever/al-package-manager/issues",
+    "version": "0.1.0",
+    "preview": true,
+    "engines": {
+        "vscode": "^1.134.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "keywords": [
+        "AL",
+        "Business Central",
+        "Dynamics 365",
+        "NuGet",
+        "symbols",
+        "alpackages",
+        "AppSource",
+        "package manager"
+    ],
+    "extensionKind": [
+        "workspace"
+    ],
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": "limited",
+            "description": "In Restricted Mode, package sources defined by the workspace are ignored; only sources from your user settings are used.",
+            "restrictedConfigurations": [
+                "alpm.feeds.public",
+                "alpm.feeds.private"
+            ]
+        },
+        "virtualWorkspaces": false
+    },
+    "activationEvents": [
+        "workspaceContains:app.json",
+        "workspaceContains:*/app.json"
+    ],
+    "main": "./out/extension.js",
+    "files": [
+        "LICENSE",
+        "README.md",
+        "CHANGELOG.md",
+        "assets/activitybar.svg",
+        "assets/icon-x512.png",
+        "media/webview.html",
+        "out/extension.js",
+        "public/app.js",
+        "public/styles.css"
+    ],
+    "contributes": {
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "alpm",
+                    "title": "AL Package Manager",
+                    "icon": "assets/activitybar.svg"
+                }
+            ]
+        },
+        "views": {
+            "alpm": [
+                {
+                    "id": "alpm.manager",
+                    "name": "Packages",
+                    "type": "webview",
+                    "icon": "assets/activitybar.svg"
+                }
+            ]
+        },
+        "commands": [
+            {
+                "command": "alpm.open",
+                "title": "Open",
+                "category": "AL Package Manager",
+                "icon": "$(link-external)"
+            },
+            {
+                "command": "alpm.openForApp",
+                "title": "Manage Packages for This App",
+                "category": "AL Package Manager",
+                "icon": "$(package)"
+            },
+            {
+                "command": "alpm.search",
+                "title": "Search Packages…",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.restore",
+                "title": "Restore Missing Dependencies",
+                "category": "AL Package Manager",
+                "icon": "$(cloud-download)"
+            },
+            {
+                "command": "alpm.updateAll",
+                "title": "Update All Packages",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.refresh",
+                "title": "Refresh",
+                "category": "AL Package Manager",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "alpm.manageSources",
+                "title": "Manage Package Sources",
+                "category": "AL Package Manager",
+                "icon": "$(settings-gear)"
+            },
+            {
+                "command": "alpm.addSource",
+                "title": "Add Package Source…",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.signIn",
+                "title": "Sign In to Package Source…",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.signOut",
+                "title": "Sign Out of Package Source…",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.resetSources",
+                "title": "Reset Default Package Sources",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.removeOldVersions",
+                "title": "Remove Older Package Versions from Cache",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.clearCache",
+                "title": "Clear Download Cache",
+                "category": "AL Package Manager"
+            },
+            {
+                "command": "alpm.showLog",
+                "title": "Show Log",
+                "category": "AL Package Manager"
+            }
+        ],
+        "menus": {
+            "view/title": [
+                {
+                    "command": "alpm.open",
+                    "when": "view == alpm.manager",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "alpm.restore",
+                    "when": "view == alpm.manager",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "alpm.refresh",
+                    "when": "view == alpm.manager",
+                    "group": "navigation@3"
+                },
+                {
+                    "command": "alpm.manageSources",
+                    "when": "view == alpm.manager",
+                    "group": "more@1"
+                },
+                {
+                    "command": "alpm.removeOldVersions",
+                    "when": "view == alpm.manager",
+                    "group": "more@2"
+                },
+                {
+                    "command": "alpm.showLog",
+                    "when": "view == alpm.manager",
+                    "group": "more@3"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "command": "alpm.openForApp",
+                    "when": "resourceFilename == app.json",
+                    "group": "navigation@90"
+                }
+            ],
+            "editor/title/context": [
+                {
+                    "command": "alpm.openForApp",
+                    "when": "resourceFilename == app.json"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "AL Package Manager",
+            "properties": {
+                "alpm.feeds.public": {
+                    "type": "array",
+                    "order": 1,
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "url"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "Display name of the package source."
+                            },
+                            "url": {
+                                "type": "string",
+                                "description": "URL of the NuGet v3 service index (index.json)."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "Whether the source is used at all."
+                            },
+                            "browse": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "List the source's packages in Browse."
+                            },
+                            "restore": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "Use the source when downloading dependencies."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "default": [
+                        {
+                            "name": "Microsoft Symbols",
+                            "url": "https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSSymbols/nuget/v3/index.json",
+                            "enabled": true
+                        },
+                        {
+                            "name": "AppSource Symbols",
+                            "url": "https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/AppSourceSymbols/nuget/v3/index.json",
+                            "enabled": true
+                        },
+                        {
+                            "name": "Microsoft Apps",
+                            "url": "https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSApps/nuget/v3/index.json",
+                            "enabled": true,
+                            "browse": false
+                        }
+                    ],
+                    "markdownDescription": "Package sources that need no sign-in. The defaults are Microsoft's Business Central feeds: **Microsoft Symbols** and **AppSource Symbols** hold symbol packages; **Microsoft Apps** holds the same Microsoft apps as full apps with AL source and is not listed in Browse. Run **AL Package Manager: Reset Default Package Sources** to restore the defaults.",
+                    "scope": "window"
+                },
+                "alpm.feeds.private": {
+                    "type": "array",
+                    "order": 2,
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "url",
+                            "authentication"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "Display name of the package source."
+                            },
+                            "url": {
+                                "type": "string",
+                                "description": "URL of the NuGet v3 service index (index.json)."
+                            },
+                            "authentication": {
+                                "type": "string",
+                                "enum": [
+                                    "basic",
+                                    "browser",
+                                    "microsoft",
+                                    "github"
+                                ],
+                                "enumDescriptions": [
+                                    "User name and password or personal access token, stored in VS Code's secret storage.",
+                                    "Browser sign-in through the Azure Artifacts Credential Provider (Azure DevOps feeds only).",
+                                    "A Microsoft account signed in to VS Code (Azure DevOps feeds).",
+                                    "A GitHub account signed in to VS Code (GitHub Packages)."
+                                ],
+                                "description": "How to sign in to the source."
+                            },
+                            "username": {
+                                "type": "string",
+                                "description": "User name for basic authentication. The password is asked for and stored in secret storage."
+                            },
+                            "tenant": {
+                                "type": "string",
+                                "description": "Microsoft Entra tenant (ID or domain) for Microsoft sign-in."
+                            },
+                            "provider": {
+                                "type": "string",
+                                "enum": [
+                                    "microsoft",
+                                    "microsoft-sovereign-cloud"
+                                ],
+                                "default": "microsoft",
+                                "description": "VS Code authentication provider for Microsoft sign-in."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "Whether the source is used at all."
+                            },
+                            "browse": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "List the source's packages in Browse."
+                            },
+                            "restore": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "Use the source when downloading dependencies."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "default": [],
+                    "markdownDescription": "Package sources that need sign-in. Credentials are never stored in settings: passwords and tokens go to VS Code's secret storage, and Microsoft or GitHub sign-in reuses the accounts signed in to VS Code.",
+                    "scope": "window"
+                },
+                "alpm.feeds.useAlNugetFeeds": {
+                    "type": "boolean",
+                    "order": 3,
+                    "default": true,
+                    "markdownDescription": "Also use the feeds in `#al.nugetFeeds#` from the AL Language extension, and honour `#al.useOnlyCustomFeeds#`.",
+                    "scope": "window"
+                },
+                "alpm.appJson.searchDepth": {
+                    "type": "integer",
+                    "order": 10,
+                    "default": 1,
+                    "minimum": 0,
+                    "markdownDescription": "How deep to look for `app.json` files below each workspace folder. `0` checks the folder itself, `1` also its direct subfolders, and so on.",
+                    "scope": "window"
+                },
+                "alpm.appJson.exclude": {
+                    "type": "array",
+                    "order": 11,
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [
+                        ".git",
+                        "node_modules",
+                        ".alpackages",
+                        ".snapshots",
+                        ".vscode"
+                    ],
+                    "markdownDescription": "Folder names skipped while looking for `app.json` files.",
+                    "scope": "window"
+                },
+                "alpm.countryRegion": {
+                    "type": "string",
+                    "order": 20,
+                    "default": "",
+                    "markdownDescription": "Country/region of the symbol packages to use, such as `de`, `us` or `w1`. When empty, `#al.symbolsCountryRegion#` is used, and you are asked if that is empty too.",
+                    "scope": "resource"
+                },
+                "alpm.dependencyVersion": {
+                    "type": "string",
+                    "order": 21,
+                    "enum": [
+                        "followAl",
+                        "lowest",
+                        "highestPatch",
+                        "highestMinor",
+                        "highest"
+                    ],
+                    "enumDescriptions": [
+                        "Like the AL Language extension: an exact match first, otherwise the newest version in the same major, or in the same major and minor when al.globalSourcesEnforceMinorVersion is on.",
+                        "The lowest version that satisfies the requirement.",
+                        "The newest version with the same major and minor.",
+                        "The newest version with the same major.",
+                        "The newest version that satisfies the requirement."
+                    ],
+                    "default": "followAl",
+                    "markdownDescription": "Which version to download for a dependency that is missing.",
+                    "scope": "resource"
+                },
+                "alpm.download.includeDependencies": {
+                    "type": "boolean",
+                    "order": 30,
+                    "default": true,
+                    "markdownDescription": "Also download the dependencies of a package, and theirs.",
+                    "scope": "resource"
+                },
+                "alpm.download.replaceOtherVersions": {
+                    "type": "boolean",
+                    "order": 31,
+                    "default": true,
+                    "markdownDescription": "Remove other versions of the same app from the package cache after a download.",
+                    "scope": "resource"
+                },
+                "alpm.download.preferSource": {
+                    "type": "boolean",
+                    "order": 32,
+                    "default": true,
+                    "markdownDescription": "Prefer a full app that contains the AL source over a symbols-only package when a source offers both, such as Microsoft's apps on **Microsoft Apps**. Full apps are much larger: Base Application is about 112 MB instead of 6.5 MB.",
+                    "scope": "resource"
+                },
+                "alpm.install.versionFormat": {
+                    "type": "string",
+                    "order": 40,
+                    "enum": [
+                        "selected",
+                        "majorMinor"
+                    ],
+                    "enumDescriptions": [
+                        "Write the selected version, for example 29.2.1.286565.",
+                        "Write only major and minor, for example 29.2.0.0."
+                    ],
+                    "default": "selected",
+                    "markdownDescription": "The version written to `app.json` when a package is installed.",
+                    "scope": "resource"
+                },
+                "alpm.install.saveAppJson": {
+                    "type": "boolean",
+                    "order": 41,
+                    "default": true,
+                    "markdownDescription": "Save `app.json` after installing a package, unless it already had unsaved changes.",
+                    "scope": "resource"
+                },
+                "alpm.restore.onOpen": {
+                    "type": "string",
+                    "order": 50,
+                    "enum": [
+                        "prompt",
+                        "auto",
+                        "off"
+                    ],
+                    "enumDescriptions": [
+                        "Ask whether to restore missing dependencies.",
+                        "Restore missing dependencies without asking.",
+                        "Only show the count in the status bar."
+                    ],
+                    "default": "prompt",
+                    "markdownDescription": "What to do when a workspace opens with dependencies missing from the package cache.",
+                    "scope": "window"
+                },
+                "alpm.includePrerelease": {
+                    "type": "boolean",
+                    "order": 60,
+                    "default": false,
+                    "markdownDescription": "Include prerelease versions by default.",
+                    "scope": "window"
+                },
+                "alpm.catalog.maxAgeHours": {
+                    "type": "number",
+                    "order": 70,
+                    "default": 24,
+                    "minimum": 1,
+                    "markdownDescription": "How old a source's package list may get before it is downloaded again in the background.",
+                    "scope": "application"
+                },
+                "alpm.cache.maxSizeMB": {
+                    "type": "number",
+                    "order": 71,
+                    "default": 4096,
+                    "minimum": 256,
+                    "markdownDescription": "Size limit of the download cache shared by all workspaces. The least recently used packages are removed first.",
+                    "scope": "application"
+                },
+                "alpm.http.maxConcurrentDownloads": {
+                    "type": "integer",
+                    "order": 72,
+                    "default": 4,
+                    "minimum": 1,
+                    "maximum": 16,
+                    "markdownDescription": "How many packages are downloaded at the same time.",
+                    "scope": "application"
+                },
+                "alpm.sidebar.openEditorOnShow": {
+                    "type": "boolean",
+                    "order": 80,
+                    "default": false,
+                    "markdownDescription": "Open the package manager in an editor tab whenever the sidebar view is shown.",
+                    "scope": "application"
+                },
+                "alpm.auth.credentialProviderPath": {
+                    "type": "string",
+                    "order": 90,
+                    "default": "",
+                    "markdownDescription": "Path to the Azure Artifacts Credential Provider (`CredentialProvider.Microsoft`) for browser sign-in, when it is not in a standard location.",
+                    "scope": "machine"
+                }
+            }
+        }
+    },
+    "scripts": {
+        "vscode:prepublish": "run-s compile",
+        "compile": "run-s check-types lint bundle build:webview",
+        "bundle": "node esbuild.mjs",
+        "compile-tests": "node esbuild.mjs --tests",
+        "watch": "npm-run-all -p watch:*",
+        "watch:esbuild": "node esbuild.mjs --watch",
+        "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+        "watch:vue-tsc": "vue-tsc --noEmit --watch --project src/webview/tsconfig.json",
+        "watch:vite": "vite build --watch",
+        "build:webview": "vite build",
+        "dev:webview": "vite",
+        "check-types": "tsc --noEmit && tsc --noEmit -p src/test/tsconfig.json && tsc --noEmit -p src/test/integration/tsconfig.json && vue-tsc --noEmit -p src/webview/tsconfig.json && vue-tsc --noEmit -p src/test/webview/tsconfig.json",
+        "lint": "eslint src --max-warnings 0",
+        "pretest": "run-s bundle build:webview",
+        "test": "vitest run --project data --project host --project webview --project repo",
+        "test:data": "vitest run --project data",
+        "test:host": "vitest run --project host",
+        "test:webview": "vitest run --project webview",
+        "test:repo": "vitest run --project repo",
+        "ci:check": "run-s compile test:data test:host test:webview test:repo",
+        "test:integration": "run-s bundle build:webview compile-tests test:integration:desktop",
+        "test:integration:desktop": "node ./out/test/runIntegration.js",
+        "smoke": "node esbuild.mjs --smoke && node ./out/smoke/smoke.js",
+        "package": "vsce package --no-dependencies"
+    },
+    "devDependencies": {
+        "@stylistic/eslint-plugin": "^5.10.0",
+        "@types/mocha": "^10.0.10",
+        "@types/node": "^26.6.12",
+        "@types/vscode": "~1.134.0",
+        "@types/vscode-webview": "^1.57.5",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "@vscode/test-electron": "^3.1.0",
+        "@vscode/vsce": "^4.1.1",
+        "@vue/test-utils": "^2.6.0",
+        "@vue/tsconfig": "^0.9.1",
+        "esbuild": "^0.28.2",
+        "eslint": "^10.17.0",
+        "eslint-plugin-import-x": "^4.20.1",
+        "eslint-plugin-vue": "^10.13.0",
+        "jsdom": "^30.1.3",
+        "mocha": "^12.0.3",
+        "npm-run-all2": "^9.1.0",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.75.0",
+        "vite": "^8.4.2",
+        "vitest": "^5.1.2",
+        "vscode-uri": "^3.2.0",
+        "vue-tsc": "^3.4.1"
+    },
+    "overrides": {
+        "diff": "^8.0.4",
+        "serialize-javascript": "^7.0.6"
+    },
+    "dependencies": {
+        "@tanstack/vue-virtual": "^3.13.60",
+        "@vscode/codicons": "^0.0.46-24",
+        "fast-xml-parser": "^5.12.1",
+        "fflate": "^0.8.4",
+        "jsonc-parser": "^3.3.1",
+        "vue": "^3.5.47"
+    },
+    "allowScripts": {
+        "@vscode/vsce-sign": false,
+        "esbuild": true,
+        "unrs-resolver": false
+    }
+}
