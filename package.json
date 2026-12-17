@@ -48,7 +48,8 @@
     },
     "activationEvents": [
         "workspaceContains:app.json",
-        "workspaceContains:*/app.json"
+        "workspaceContains:*/app.json",
+        "onWebviewPanel:alpm.manager"
     ],
     "main": "./out/extension.js",
     "files": [
@@ -57,6 +58,7 @@
         "CHANGELOG.md",
         "assets/activitybar.svg",
         "assets/icon-x512.png",
+        "assets/icon-x48.png",
         "media/webview.html",
         "out/extension.js",
         "public/app.js",
