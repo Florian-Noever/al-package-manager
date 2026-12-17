@@ -40,7 +40,7 @@ export class OperationRunner implements vscode.Disposable {
             const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title, cancellable: true }, async (progress, token) => {
                 token.onCancellationRequested(() => controller.abort());
                 let reported = 0;
-                return await work({
+                return work({
                     signal: controller.signal,
                     report: (message, percent) => {
                         const increment = percent === undefined ? 0 : Math.max(0, percent - reported);

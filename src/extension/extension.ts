@@ -22,7 +22,8 @@ const DISPLAY_NAME = 'AL Package Manager';
 
 export function activate(context: vscode.ExtensionContext): void {
     Logger.initialize(context, DISPLAY_NAME);
-    const version = String((context.extension.packageJSON as { version?: unknown }).version ?? '0.0.0');
+    const packageVersion = (context.extension.packageJSON as { version?: unknown }).version;
+    const version = typeof packageVersion === 'string' ? packageVersion : '0.0.0';
 
     const credentials = new CredentialService(context, () => readSettings().credentialProviderPath);
     const registry = new SourceRegistry(credentials, `al-package-manager/${version} (VS Code ${vscode.version})`);

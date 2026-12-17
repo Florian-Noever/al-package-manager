@@ -2,14 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { compareVersionTexts, formatVersion, normalizeVersionText, parseVersion } from '../../shared/alVersion';
 import { atLeast, formatRange, intersectRanges, parseRange, satisfies } from '../../shared/versionRange';
+import { must } from '../support/must';
 
-const v = (text: string) => {
-    const version = parseVersion(text);
-    if (!version) {
-        throw new Error(`bad version ${text}`);
-    }
-    return version;
-};
+const v = (text: string) => must(parseVersion(text), `bad version ${text}`);
+const range = (text: string) => must(parseRange(text), `bad range ${text}`);
 
 describe('parseVersion', () => {
     it.each([
@@ -51,31 +47,30 @@ describe('compareVersionTexts', () => {
 
 describe('version ranges', () => {
     it('reads a bare version as a minimum', () => {
-        const range = parseRange('25.0.0');
-        expect(range && satisfies(v('25.0.0.0'), range)).toBe(true);
-        expect(range && satisfies(v('29.2.0.0'), range)).toBe(true);
-        expect(range && satisfies(v('24.9.0.0'), range)).toBe(false);
+        const minimum = range('25.0.0');
+        expect(satisfies(v('25.0.0.0'), minimum)).toBe(true);
+        expect(satisfies(v('29.2.0.0'), minimum)).toBe(true);
+        expect(satisfies(v('24.9.0.0'), minimum)).toBe(false);
     });
 
     it('reads Microsoft bracket ranges with exclusive upper bounds', () => {
-        const range = parseRange('[29.2.0.0,29.3.0.0)');
-        expect(range).toBeDefined();
-        expect(satisfies(v('29.2.59433.59953'), range!)).toBe(true);
-        expect(satisfies(v('29.3.0.0'), range!)).toBe(false);
-        expect(satisfies(v('29.1.9.9'), range!)).toBe(false);
+        const bracket = range('[29.2.0.0,29.3.0.0)');
+        expect(satisfies(v('29.2.59433.59953'), bracket)).toBe(true);
+        expect(satisfies(v('29.3.0.0'), bracket)).toBe(false);
+        expect(satisfies(v('29.1.9.9'), bracket)).toBe(false);
     });
 
     it('reads exact and open ranges', () => {
-        expect(formatRange(parseRange('[1.0]')!)).toBe('= 1.0.0.0');
-        expect(formatRange(parseRange('(,2.0]')!)).toBe('≤ 2.0.0.0');
-        expect(formatRange(parseRange('(1.0,)')!)).toBe('> 1.0.0.0');
+        expect(formatRange(range('[1.0]'))).toBe('= 1.0.0.0');
+        expect(formatRange(range('(,2.0]'))).toBe('≤ 2.0.0.0');
+        expect(formatRange(range('(1.0,)'))).toBe('> 1.0.0.0');
         expect(parseRange('(1.0)')).toBeUndefined();
         expect(parseRange('[a,b]')).toBeUndefined();
     });
 
     it('intersects to the tighter bounds', () => {
-        const merged = intersectRanges(atLeast(v('29.0')), parseRange('[29.2.0.0,29.3.0.0)')!);
-        expect(formatRange(merged!)).toBe('[29.2.0.0, 29.3.0.0)');
-        expect(intersectRanges(atLeast(v('30.0')), parseRange('[29.2.0.0,29.3.0.0)')!)).toBeUndefined();
+        const merged = must(intersectRanges(atLeast(v('29.0')), range('[29.2.0.0,29.3.0.0)')));
+        expect(formatRange(merged)).toBe('[29.2.0.0, 29.3.0.0)');
+        expect(intersectRanges(atLeast(v('30.0')), range('[29.2.0.0,29.3.0.0)'))).toBeUndefined();
     });
 });

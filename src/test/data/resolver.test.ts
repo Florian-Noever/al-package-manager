@@ -6,6 +6,7 @@ import { VersionBehaviour } from '../../extension/core/versionPolicy';
 import { compareVersions, parseVersion } from '../../shared/alVersion';
 import { WellKnownApp, normalizeAppId, parsePackageId } from '../../shared/packageId';
 import { parseRange } from '../../shared/versionRange';
+import { must } from '../support/must';
 
 import type { CandidatePackage, CandidateVersion, PackageDependencyInfo, ResolveOptions, ResolverCatalog } from '../../extension/core/resolver';
 import type { Requirement } from '../../extension/core/model';
@@ -18,8 +19,11 @@ interface FakePackage {
 
 class FakeCatalog implements ResolverCatalog {
     public readonly calls: string[] = [];
+    private readonly packages: readonly FakePackage[];
 
-    public constructor(private readonly packages: readonly FakePackage[]) { }
+    public constructor(packages: readonly FakePackage[]) {
+        this.packages = packages;
+    }
 
     public candidates(appId: string): Promise<readonly CandidatePackage[]> {
         this.calls.push(`candidates ${appId}`);
@@ -30,12 +34,12 @@ class FakeCatalog implements ResolverCatalog {
 
     public versions(candidate: CandidatePackage): Promise<readonly CandidateVersion[]> {
         const found = this.packages.find(each => each.id === candidate.packageId);
-        return Promise.resolve(Object.keys(found?.versions ?? {}).map(text => ({ ...parseVersion(text)!, text, sourceIds: [found!.source] })));
+        return Promise.resolve(Object.keys(found?.versions ?? {}).map(text => ({ ...must(parseVersion(text)), text, sourceIds: [found?.source ?? ''] })));
     }
 
     public dependencies(candidate: CandidatePackage, version: CandidateVersion): Promise<readonly PackageDependencyInfo[]> {
         const found = this.packages.find(each => each.id === candidate.packageId);
-        return Promise.resolve((found?.versions[version.text] ?? []).map(each => ({ packageId: each.id, range: parseRange(each.range)! })));
+        return Promise.resolve((found?.versions[version.text] ?? []).map(each => ({ packageId: each.id, range: must(parseRange(each.range)) })));
     }
 }
 
@@ -132,7 +136,7 @@ describe('resolve', () => {
     });
 
     it('reuses what the cache already has', async () => {
-        const platform = parseVersion('27.0.40000.0')!;
+        const platform = must(parseVersion('27.0.40000.0'));
         const result = await resolve([requirement(WellKnownApp.platform, 'System', '27.0.0.0')], {
             installed: [{
                 key: 'file:///c/System.app',
@@ -181,8 +185,8 @@ describe('resolve', () => {
     });
 
     it('resolves the dependencies of an explicitly chosen package', async () => {
-        const candidate = (await CATALOG.candidates('4b915d7e-c02a-435f-85ab-649086c1e002'))[0]!;
-        const version = (await CATALOG.versions(candidate)).sort(compareVersions).at(-1)!;
+        const candidate = must((await CATALOG.candidates('4b915d7e-c02a-435f-85ab-649086c1e002'))[0]);
+        const version = must([...await CATALOG.versions(candidate)].sort(compareVersions).at(-1));
         const result = await resolve([], { installed: [], workspaceApps: [], catalog: CATALOG, options: OPTIONS }, [{
             appId: '4b915d7e-c02a-435f-85ab-649086c1e002',
             name: 'Continia Core',

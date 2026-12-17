@@ -6,11 +6,12 @@ import { VersionBehaviour, behaviourFor, selectVersion } from '../../extension/c
 import { parseVersion } from '../../shared/alVersion';
 import { WellKnownApp } from '../../shared/packageId';
 import { atLeast, parseRange } from '../../shared/versionRange';
+import { must } from '../support/must';
 
 import type { InstalledApp, Requirement, WorkspaceAppInfo } from '../../extension/core/model';
 import type { AlVersion } from '../../shared/alVersion';
 
-const v = (text: string): AlVersion => parseVersion(text)!;
+const v = (text: string): AlVersion => must(parseVersion(text));
 
 function installed(appId: string, name: string, version: string, requirements: Requirement[] = []): InstalledApp {
     return {
@@ -153,7 +154,7 @@ describe('selectVersion', () => {
     });
 
     it('respects upper bounds from Microsoft ranges', () => {
-        expect(selectVersion(available, parseRange('[25.0.0.0,26.0.0.0)')!, { ...options, behaviour: VersionBehaviour.highest })).toEqual(v('25.3.1.1'));
+        expect(selectVersion(available, must(parseRange('[25.0.0.0,26.0.0.0)')), { ...options, behaviour: VersionBehaviour.highest })).toEqual(v('25.3.1.1'));
     });
 
     it('skips prereleases unless asked', () => {

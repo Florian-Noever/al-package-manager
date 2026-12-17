@@ -19,11 +19,7 @@ export async function deleteFile(target: vscode.Uri): Promise<void> {
 }
 
 export async function deleteQuietly(target: vscode.Uri): Promise<void> {
-    try {
-        await vscode.workspace.fs.delete(target, { useTrash: false });
-    } catch {
-        return;
-    }
+    await Promise.resolve(vscode.workspace.fs.delete(target, { recursive: true, useTrash: false })).catch(() => undefined);
 }
 
 export async function withRetries<T>(work: () => Promise<T>, attempts = ATTEMPTS): Promise<T> {
@@ -48,7 +44,7 @@ export async function mapWithConcurrency<T, R>(items: readonly T[], limit: numbe
     const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
         while (next < items.length) {
             const index = next++;
-            results[index] = await work(items[index] as T, index);
+            results[index] = await work(items[index], index);
         }
     });
     await Promise.all(workers);

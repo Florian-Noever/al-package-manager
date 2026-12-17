@@ -1,4 +1,5 @@
 import { compareVersionTexts, compareVersions, formatVersion } from '../../shared/alVersion';
+import { firstNonEmpty } from '../../shared/text';
 import { formatRange } from '../../shared/versionRange';
 import { OriginKind } from '../core/model';
 
@@ -15,7 +16,7 @@ export function toAppDto(app: WorkspaceApp, missingCount: number): AppDto {
     return {
         key: app.key,
         id: app.appJson?.id ?? '',
-        name: app.appJson?.name || app.folderLabel,
+        name: firstNonEmpty(app.appJson?.name, app.folderLabel),
         publisher: app.appJson?.publisher ?? '',
         version: app.appJson?.version ?? '',
         folder: app.folderLabel,
@@ -89,7 +90,7 @@ export function toInstalledRows(apps: readonly WorkspaceApp[], model: WorkspaceM
         for (const resolution of analysis?.resolutions.values() ?? []) {
             if (resolution.installed) {
                 const users = usage.get(resolution.installed.key) ?? new Set<string>();
-                users.add(app.appJson?.name || app.folderLabel);
+                users.add(firstNonEmpty(app.appJson?.name, app.folderLabel));
                 usage.set(resolution.installed.key, users);
             }
         }
@@ -137,7 +138,7 @@ export function toMissingRows(missing: readonly MergedMissing[]): MissingRowDto[
         publisher: item.publisher,
         minVersion: item.range.min ? formatVersion(item.range.min) : formatRange(item.range),
         requiredBy: [...new Set(item.requiredBy.map(describeOrigin))],
-        apps: [...new Set(apps.map(app => app.appJson?.name || app.folderLabel))],
+        apps: [...new Set(apps.map(app => firstNonEmpty(app.appJson?.name, app.folderLabel)))],
         installedVersion: item.installedVersion,
     }));
 }
@@ -149,7 +150,7 @@ export function describeOrigin(origin: RequirementOrigin): string {
         case OriginKind.platform:
             return `${origin.label} (platform)`;
         case OriginKind.transitive:
-            return `via ${origin.label}`;
+            return origin.label;
         default:
             return origin.label;
     }

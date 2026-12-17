@@ -1,6 +1,6 @@
 import { compareVersionTexts } from '../../shared/alVersion';
 import { parseNuspec } from '../formats/nuspec';
-import { HttpError, isNotFound, redactUrl } from './http';
+import { HttpError, describeError, isNotFound, redactUrl } from './http';
 import { parseServiceIndex, serviceIndexCandidates } from './serviceIndex';
 
 import type { Authorizer, HttpClient } from './http';
@@ -230,7 +230,7 @@ export class NuGetSource {
         if (!url) {
             throw new HttpError(404, this.descriptor.url, `${packageId} ${version} is not on ${this.descriptor.name}`);
         }
-        return await this.http.bytes(url, { ...this.requestOptions(options.signal), ...(options.onProgress ? { onProgress: options.onProgress } : {}) });
+        return this.http.bytes(url, { ...this.requestOptions(options.signal), ...(options.onProgress ? { onProgress: options.onProgress } : {}) });
     }
 
     private async loadServiceIndex(signal?: AbortSignal): Promise<ServiceIndex> {
@@ -251,7 +251,7 @@ export class NuGetSource {
             }
         }
         if (lastError) {
-            throw lastError;
+            throw lastError instanceof Error ? lastError : new Error(describeError(lastError));
         }
         throw new HttpError(0, this.descriptor.url, `${redactUrl(this.descriptor.url)} is not a NuGet v3 service index`);
     }

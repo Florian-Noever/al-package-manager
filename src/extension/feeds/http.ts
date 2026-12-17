@@ -55,7 +55,7 @@ export class HttpClient {
 
     public async text(url: string, options: RequestOptions = {}): Promise<string> {
         const response = await this.send(url, options);
-        return await response.text();
+        return response.text();
     }
 
     public async bytes(url: string, options: RequestOptions = {}): Promise<Uint8Array> {

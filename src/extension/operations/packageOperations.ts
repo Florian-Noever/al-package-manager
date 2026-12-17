@@ -81,7 +81,7 @@ export class PackageOperations {
     }
 
     public async download(packageId: string, versionText: string, targets: readonly WorkspaceApp[], options: OperationOptions): Promise<OperationSummary | undefined> {
-        return await this.deps.run(`Downloading ${parsePackageId(packageId).name}`, async (context) => {
+        return this.deps.run(`Downloading ${parsePackageId(packageId).name}`, async (context) => {
             const summary = emptySummary();
             await this.downloadInto(packageId, versionText, targets, options, context, summary);
             return summary;
@@ -123,7 +123,7 @@ export class PackageOperations {
         if (approved.length === 0) {
             return undefined;
         }
-        return await this.deps.run(`Installing ${parsed.name}`, async (context) => {
+        return this.deps.run(`Installing ${parsed.name}`, async (context) => {
             const summary = emptySummary();
             const manifest = await this.downloadInto(packageId, versionText, approved, options, context, summary);
             if (!manifest) {
@@ -146,7 +146,7 @@ export class PackageOperations {
     }
 
     public async restore(apps: readonly WorkspaceApp[], options: OperationOptions, appIds?: readonly string[]): Promise<OperationSummary | undefined> {
-        return await this.deps.run('Restoring missing dependencies', async (context) => {
+        return this.deps.run('Restoring missing dependencies', async (context) => {
             const summary = emptySummary();
             const catalog = this.catalog(true);
             const wanted = appIds ? new Set(appIds) : undefined;
@@ -175,7 +175,7 @@ export class PackageOperations {
     }
 
     public async update(entries: readonly { packageId: string; versionText: string; appId: string }[], apps: readonly WorkspaceApp[], options: OperationOptions, raiseReferences: boolean): Promise<OperationSummary | undefined> {
-        return await this.deps.run('Updating packages', async (context) => {
+        return this.deps.run('Updating packages', async (context) => {
             const summary = emptySummary();
             for (const entry of entries) {
                 const users = apps.filter(app => this.deps.model.installedFor([app]).some(installed => installed.appId === entry.appId)
@@ -206,7 +206,7 @@ export class PackageOperations {
     }
 
     public async removeFiles(files: readonly InstalledApp[]): Promise<OperationSummary | undefined> {
-        return await this.deps.run('Removing packages', async () => {
+        return this.deps.run('Removing packages', async () => {
             const summary = emptySummary();
             for (const file of files) {
                 try {
@@ -224,7 +224,7 @@ export class PackageOperations {
     }
 
     public async removeReference(app: WorkspaceApp, appId: string): Promise<boolean> {
-        return await applyAppJsonChange(app, { kind: 'removeDependency', id: appId }, readSettings(app.folder).saveAppJson);
+        return applyAppJsonChange(app, { kind: 'removeDependency', id: appId }, readSettings(app.folder).saveAppJson);
     }
 
     private async downloadInto(
@@ -285,7 +285,7 @@ export class PackageOperations {
         const al = readAlSettings(scope);
         const { behaviour, exactFirst } = behaviourFor(options.dependencyVersion, al.enforceMinorVersion);
         const resolveOptions: ResolveOptions = {
-            country: group.apps.find(app => app.country !== '')?.country || undefined,
+            country: group.apps.find(app => app.country !== '')?.country,
             preferSource: options.preferSource,
             includeDependencies: options.includeDependencies,
             select: { behaviour, exactFirst, sameMajorFallback: true, includePrerelease: settings.includePrerelease },

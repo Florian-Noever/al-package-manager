@@ -222,7 +222,7 @@ export class ManagerController implements vscode.Disposable {
                 return;
             case 'cancel':
                 this.deps.runner.cancel(message.operationId);
-                return;
+                
         }
     }
 

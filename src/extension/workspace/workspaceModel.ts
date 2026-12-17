@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { parseVersion } from '../../shared/alVersion';
+import { firstNonEmpty } from '../../shared/text';
 import { parseAppJson } from '../core/appJson';
 import { analyzeApp } from '../core/missingAnalysis';
 import { requirementsFromAppJson } from '../core/model';
@@ -274,7 +275,7 @@ async function loadApp(uri: vscode.Uri): Promise<WorkspaceApp> {
     const settings = readSettings(folder);
     const al = readAlSettings(folder);
     const cacheFolders = al.packageCachePaths.map(path => resolveCachePath(folder, path));
-    const country = (settings.countryRegion || al.symbolsCountryRegion || '').toUpperCase();
+    const country = firstNonEmpty(settings.countryRegion, al.symbolsCountryRegion).toUpperCase();
     const multiRoot = (vscode.workspace.workspaceFolders?.length ?? 0) > 1;
     const folderLabel = vscode.workspace.asRelativePath(folder, multiRoot);
     const base = { key: uri.toString(), uri, folder, folderLabel, cacheFolders, country };
@@ -297,7 +298,7 @@ async function loadApp(uri: vscode.Uri): Promise<WorkspaceApp> {
         info: {
             key: uri.toString(),
             appId: app.id,
-            name: app.name || folderLabel,
+            name: firstNonEmpty(app.name, folderLabel),
             publisher: app.publisher,
             version: parseVersion(app.version),
             versionText: app.version,

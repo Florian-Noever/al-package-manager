@@ -48,7 +48,7 @@ export class CredentialService implements vscode.Disposable {
         if (!descriptor.authentication) {
             return undefined;
         }
-        return async () => await this.headers(descriptor, false);
+        return async () => this.headers(descriptor, false);
     }
 
     public async signIn(descriptor: SourceDescriptor): Promise<boolean> {
@@ -75,13 +75,13 @@ export class CredentialService implements vscode.Disposable {
         }
         switch (descriptor.authentication) {
             case AuthMethod.basic:
-                return await this.basicHeaders(descriptor, interactive);
+                return this.basicHeaders(descriptor, interactive);
             case AuthMethod.microsoft:
-                return await this.microsoftHeaders(descriptor, interactive);
+                return this.microsoftHeaders(descriptor, interactive);
             case AuthMethod.github:
-                return await this.githubHeaders(interactive);
+                return this.githubHeaders(interactive);
             case AuthMethod.browser:
-                return await this.browserHeaders(descriptor, interactive);
+                return this.browserHeaders(descriptor, interactive);
             default:
                 return undefined;
         }
@@ -154,7 +154,7 @@ export class CredentialService implements vscode.Disposable {
         }, async (progress, token) => {
             const controller = new AbortController();
             token.onCancellationRequested(() => controller.abort());
-            return await runCredentialProvider(location, descriptor.url, {
+            return runCredentialProvider(location, descriptor.url, {
                 isRetry: stored !== undefined,
                 deviceFlow,
                 signal: controller.signal,

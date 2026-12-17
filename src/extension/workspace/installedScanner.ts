@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { parseVersion } from '../../shared/alVersion';
+import { firstNonEmpty } from '../../shared/text';
 import { requirementsFromManifest } from '../core/model';
 import { AppFormat, readAppFile } from '../formats/appFile';
 import { Logger } from '../services/logger';
@@ -51,7 +52,7 @@ export class InstalledScanner {
         }
         const key = uri.toString();
         const cached = this.files.get(key);
-        if (cached && cached.size === stat.size && cached.mtime === stat.mtime) {
+        if (cached?.size === stat.size && cached.mtime === stat.mtime) {
             return cached.app;
         }
         try {
@@ -70,14 +71,14 @@ export function toInstalledApp(uri: vscode.Uri, cacheFolder: vscode.Uri, info: A
     const fileName = uri.path.split('/').pop() ?? uri.path;
     const manifest = info.manifest;
     const fromName = parseFileName(fileName);
-    const versionText = manifest?.version || fromName.version;
+    const versionText = firstNonEmpty(manifest?.version, fromName.version);
     return {
         key: uri.toString(),
         cacheKey: cacheFolder.toString(),
         fileName,
         appId: manifest?.id ?? '',
-        name: manifest?.name || fromName.name,
-        publisher: manifest?.publisher || fromName.publisher,
+        name: firstNonEmpty(manifest?.name, fromName.name),
+        publisher: firstNonEmpty(manifest?.publisher, fromName.publisher),
         version: parseVersion(versionText) ?? { major: 0, minor: 0, build: 0, revision: 0, prerelease: '' },
         versionText,
         requirements: manifest ? requirementsFromManifest(manifest) : [],

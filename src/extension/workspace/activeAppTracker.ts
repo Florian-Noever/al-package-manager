@@ -48,7 +48,7 @@ export class ActiveAppTracker implements vscode.Disposable {
             return known;
         }
         const appJson = await findAppJsonUpwards(this.lastDocument);
-        return appJson ? await model.includeApp(appJson) : undefined;
+        return appJson ? model.includeApp(appJson) : undefined;
     }
 
     private remember(editor: vscode.TextEditor | undefined): boolean {
