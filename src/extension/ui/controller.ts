@@ -109,6 +109,10 @@ export class ManagerController implements vscode.Disposable {
         return this.targetKey;
     }
 
+    public get availableUpdates(): readonly UpdateRowDto[] {
+        return this.updates;
+    }
+
     public scopeApps(): WorkspaceApp[] {
         const { model, tracker } = this.deps;
         if (this.targetKey === ALL_TARGET) {
@@ -807,13 +811,14 @@ export class ManagerController implements vscode.Disposable {
                 ...summary.failed.map(each => `${each.name}: ${each.message}`),
             ];
             problems.forEach(problem => Logger.warn(problem));
-            const choice = await vscode.window.showWarningMessage(
+            void vscode.window.showWarningMessage(
                 `${verb}: ${parts.length > 0 ? `${parts.join(', ')}, but ` : ''}${problems.length} problem${problems.length === 1 ? '' : 's'}: ${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '…' : ''}`,
                 showLog,
-            );
-            if (choice === showLog) {
-                Logger.show();
-            }
+            ).then((choice) => {
+                if (choice === showLog) {
+                    Logger.show();
+                }
+            });
             return;
         }
         void vscode.window.showInformationMessage(parts.length > 0 ? `${verb}: ${parts.join(', ')}.` : `${verb}: nothing to do, everything is in place.`);

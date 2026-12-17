@@ -1,0 +1,115 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+
+import { Layout } from '@shared/dto';
+import { ExtensionMessageType } from '@shared/messages';
+import App from '../../webview/App.vue';
+import { STORE, createStore } from '../../webview/store';
+import { postedMessages } from './support/setup';
+import { HOST_STATE, details, packageRow } from './fixtures';
+
+import type { ExtensionMessage } from '@shared/messages';
+
+function deliver(message: ExtensionMessage): void {
+    window.dispatchEvent(new MessageEvent('message', { data: message }));
+}
+
+function mountApp(layout = Layout.wide) {
+    const store = createStore(layout);
+    const wrapper = mount(defineComponent({ render: () => h(App) }), { global: { provide: { [STORE as symbol]: store } } });
+    const stop = store.start();
+    return { store, wrapper, stop };
+}
+
+function lastSearch(): { requestId: number; request: { text: string; skip: number } } {
+    const searches = postedMessages.filter(message => message.type === 'search');
+    return searches[searches.length - 1] as unknown as { requestId: number; request: { text: string; skip: number } };
+}
+
+describe('the webview store', () => {
+    it('says it is ready and searches once the host state arrives', async () => {
+        const { stop } = mountApp();
+        expect(postedMessages[0]).toEqual({ type: 'ready' });
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        await flushPromises();
+        expect(lastSearch().request).toMatchObject({ text: '', skip: 0, country: 'DE' });
+        stop();
+    });
+
+    it('ignores results of an older search', () => {
+        const { store, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        const first = lastSearch().requestId;
+        store.filters.text = 'continia';
+        store.search();
+        deliver({ type: ExtensionMessageType.searchResults, payload: { requestId: first, total: 1, skip: 0, rows: [packageRow('old')], publishers: [], partial: false } });
+        expect(store.results.rows).toEqual([]);
+        deliver({ type: ExtensionMessageType.searchResults, payload: { requestId: lastSearch().requestId, total: 1, skip: 0, rows: [packageRow('new')], publishers: [], partial: false } });
+        expect(store.results.rows.map(row => row.key)).toEqual(['new']);
+        stop();
+    });
+
+    it('searches again when a package source finishes loading', async () => {
+        const { stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        const before = postedMessages.filter(message => message.type === 'search').length;
+        deliver({
+            type: ExtensionMessageType.state,
+            payload: { ...HOST_STATE, sources: HOST_STATE.sources.map(source => ({ ...source, status: 'ready' as const, packageCount: 15679 })) },
+        });
+        await flushPromises();
+        expect(postedMessages.filter(message => message.type === 'search').length).toBe(before + 1);
+        stop();
+    });
+
+    it('debounces typing into one search', async () => {
+        vi.useFakeTimers();
+        const { wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        await flushPromises();
+        const input = wrapper.find('input[type="search"]');
+        await input.setValue('cont');
+        await input.setValue('continia');
+        vi.advanceTimersByTime(500);
+        const texts = postedMessages.filter(message => message.type === 'search').map(message => (message.request as { text: string }).text);
+        expect(texts).toEqual(['', 'continia']);
+        stop();
+    });
+
+    it('shows details for the selected package and installs the chosen version', async () => {
+        const { store, wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        deliver({ type: ExtensionMessageType.searchResults, payload: { requestId: lastSearch().requestId, total: 1, skip: 0, rows: [packageRow('core')], publishers: [], partial: false } });
+        await flushPromises();
+        await wrapper.find('.package-row').trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'select', key: 'core' });
+        deliver({ type: ExtensionMessageType.details, payload: details('other') });
+        expect(store.details.value).toBeUndefined();
+        deliver({ type: ExtensionMessageType.details, payload: details('core') });
+        await flushPromises();
+        expect(wrapper.find('.details h2').text()).toBe('Continia Core');
+        await wrapper.findAll('.buttons .btn')[0]?.trigger('click');
+        expect(postedMessages.at(-1)).toMatchObject({
+            type: 'install',
+            key: 'core',
+            packageId: 'ContiniaSoftware.ContiniaCore.symbols.4b915d7e-c02a-435f-85ab-649086c1e002',
+            version: '29.2.0.290884',
+            options: { includeDependencies: true, preferSource: true },
+        });
+        stop();
+    });
+
+    it('switches tabs when the host navigates', async () => {
+        const { store, wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        deliver({ type: ExtensionMessageType.missing, payload: { rows: [{ key: 'a', appId: 'a', name: 'Continia Banking', publisher: 'Continia Software', minVersion: '29.0.0.0', requiredBy: ['Sales'], apps: ['Sales'], installedVersion: undefined }] } });
+        deliver({ type: ExtensionMessageType.navigate, payload: { tab: 'missing' } });
+        await flushPromises();
+        expect(store.tab.value).toBe('missing');
+        expect(wrapper.text()).toContain('Continia Banking');
+        await wrapper.find('.toolbar .btn').trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'restore' });
+        stop();
+    });
+});

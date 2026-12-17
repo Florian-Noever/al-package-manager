@@ -31,6 +31,7 @@ const base = {
     format: 'cjs',
     platform: 'node',
     target: 'node22',
+    mainFields: ['module', 'main'],
     sourcemap: true,
     sourcesContent: false,
     logLevel: 'silent',

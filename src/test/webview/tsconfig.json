@@ -14,7 +14,6 @@
     },
     "include": [
         "**/*.ts",
-        "../setup/webview.ts",
         "../../webview/**/*.ts",
         "../../webview/**/*.vue",
         "../../shared/**/*.ts"

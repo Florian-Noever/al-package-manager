@@ -59,7 +59,7 @@ export default defineConfig({
                     name: 'webview',
                     environment: 'jsdom',
                     include: ['src/test/webview/**/*.test.ts'],
-                    setupFiles: [resolvePath('./src/test/setup/webview.ts')],
+                    setupFiles: [resolvePath('./src/test/webview/support/setup.ts')],
                 },
             },
         ],

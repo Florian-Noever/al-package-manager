@@ -154,6 +154,7 @@ export function createStore(layout: Layout = Layout.wide) {
         switch (message.type) {
             case ExtensionMessageType.state: {
                 const first = host.value === undefined;
+                const previousCatalogs = catalogSignature(host.value);
                 host.value = message.payload;
                 options.value ??= { ...message.payload.options };
                 if (!countryInitialised && message.payload.country) {
@@ -165,6 +166,8 @@ export function createStore(layout: Layout = Layout.wide) {
                     if (selectedKey.value) {
                         select(selectedKey.value);
                     }
+                } else if (catalogSignature(message.payload) !== previousCatalogs) {
+                    search(true);
                 }
                 break;
             }
@@ -304,6 +307,13 @@ export function useStore(): Store {
 
 export function useSelected<T extends { key: string }>(rows: Ref<readonly T[]>, store: Store): Ref<T | undefined> {
     return computed(() => rows.value.find(row => row.key === store.selectedKey.value));
+}
+
+function catalogSignature(state: HostStateDto | undefined): string {
+    return (state?.sources ?? [])
+        .filter(source => source.browse)
+        .map(source => `${source.id}:${source.status}:${source.status === 'ready' ? String(source.packageCount ?? 0) : ''}`)
+        .join('|');
 }
 
 function readPersisted(): Persisted | undefined {

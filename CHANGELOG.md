@@ -2,4 +2,8 @@
 
 ## 0.1.0 (preview)
 
-- First preview: Browse, Installed, Missing and Updates tabs with a details pane, install and download of Business Central app packages from NuGet feeds.
+- Browse the Business Central NuGet feeds (Microsoft Symbols, AppSource Symbols) and your own feeds in one list, searched locally by name, publisher or app ID, with publisher, country and sort filters.
+- Installed, Missing and Updates tabs for the apps in the workspace, honouring `al.packageCachePath`, `al.symbolsCountryRegion`, `al.nugetFeeds` and AL's version rules.
+- Install adds a package to `app.json`; Download only fills the package cache. Both include the dependencies, and prefer the full app with AL source when a source offers it.
+- Restore missing dependencies from the Missing tab, the status bar or when a workspace opens.
+- Private feeds with a password or token, the Microsoft or GitHub account in VS Code, or the Azure Artifacts Credential Provider.

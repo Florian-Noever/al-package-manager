@@ -20,7 +20,14 @@ import { WorkspaceModel } from './workspace/workspaceModel';
 
 const DISPLAY_NAME = 'AL Package Manager';
 
-export function activate(context: vscode.ExtensionContext): void {
+export interface AlpmApi {
+    readonly model: WorkspaceModel;
+    readonly controller: ManagerController;
+    readonly operations: PackageOperations;
+    readonly catalogs: CatalogService;
+}
+
+export function activate(context: vscode.ExtensionContext): AlpmApi {
     Logger.initialize(context, DISPLAY_NAME);
     const packageVersion = (context.extension.packageJSON as { version?: unknown }).version;
     const version = typeof packageVersion === 'string' ? packageVersion : '0.0.0';
@@ -128,6 +135,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     model.start();
     Logger.info(`Activated ${DISPLAY_NAME} ${version}.`);
+    return { model, controller, operations, catalogs };
 }
 
 export function deactivate(): void { }
