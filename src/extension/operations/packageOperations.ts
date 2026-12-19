@@ -15,6 +15,7 @@ import { readNupkg } from '../formats/nupkg';
 import { readAlSettings } from '../services/alSettings';
 import { Logger } from '../services/logger';
 import { readSettings, VersionFormat } from '../services/settings';
+import { lockedVersions } from '../workspace/lockFiles';
 import { deleteFile, writeFileAtomic } from './fileOps';
 
 import type { GlobalPackageCache } from './globalCache';
@@ -167,7 +168,8 @@ export class PackageOperations {
                     continue;
                 }
                 context.report(`Resolving dependencies for ${group.apps.map(app => app.info?.name ?? app.folderLabel).join(', ')}`);
-                const plan = await resolve(requirements, this.resolveContext(group, catalog, options, context.signal));
+                const preferred = await lockedVersions(group.apps);
+                const plan = await resolve(requirements, { ...this.resolveContext(group, catalog, options, context.signal), preferred });
                 summary.unresolved.push(...plan.unresolved);
                 await this.execute(plan.downloads, group, catalog, options, context, summary);
             }

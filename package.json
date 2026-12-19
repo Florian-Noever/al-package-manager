@@ -107,6 +107,11 @@
                 "category": "AL Package Manager"
             },
             {
+                "command": "alpm.writeLockFiles",
+                "title": "Write Lock Files",
+                "category": "AL Package Manager"
+            },
+            {
                 "command": "alpm.search",
                 "title": "Search Packages…",
                 "category": "AL Package Manager"
@@ -502,6 +507,13 @@
                     "default": "prompt",
                     "markdownDescription": "What to do when a workspace opens with dependencies missing from the package cache.",
                     "scope": "window"
+                },
+                "alpm.restore.lockFile": {
+                    "type": "boolean",
+                    "order": 51,
+                    "default": false,
+                    "markdownDescription": "Keep an `alpm.lock.json` next to each `app.json` with the exact versions in the package cache, and restore those versions instead of the newest ones. Commit it, and everyone restores the same packages.",
+                    "scope": "resource"
                 },
                 "alpm.includePrerelease": {
                     "type": "boolean",

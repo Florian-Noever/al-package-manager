@@ -53,6 +53,7 @@ export interface AlpmSettings {
     readonly restoreOnOpen: RestoreOnOpen;
     readonly includePrerelease: boolean;
     readonly appSourceLookup: boolean;
+    readonly lockFile: boolean;
     readonly catalogMaxAgeHours: number;
     readonly cacheMaxSizeMB: number;
     readonly maxConcurrentDownloads: number;
@@ -106,6 +107,7 @@ export function readSettings(scope?: vscode.ConfigurationScope): AlpmSettings {
         restoreOnOpen: readEnum(configuration, 'restore.onOpen', RestoreOnOpen, RestoreOnOpen.prompt),
         includePrerelease: readBoolean(configuration, 'includePrerelease', false),
         appSourceLookup: readBoolean(configuration, 'appSource.lookup', true),
+        lockFile: readBoolean(configuration, 'restore.lockFile', false),
         catalogMaxAgeHours: readNumber(configuration, 'catalog.maxAgeHours', 24, 1),
         cacheMaxSizeMB: readNumber(configuration, 'cache.maxSizeMB', 4096, 256),
         maxConcurrentDownloads: readInteger(configuration, 'http.maxConcurrentDownloads', 4, 1, 16),

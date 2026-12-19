@@ -19,6 +19,7 @@ import { readAlSettings } from '../services/alSettings';
 import { Logger } from '../services/logger';
 import { readSettings } from '../services/settings';
 import { changeSourceSetting, sourceSettings, testConnection } from '../sources/sourceEditor';
+import { writeLockFiles } from '../workspace/lockFiles';
 import { installedByApp, referencesByApp, toAppDto, toInstalledRows, toManifestDto, toMissingRows, toPackageRow } from './mapping';
 
 import type { OperationRunner } from './operationRunner';
@@ -1007,6 +1008,7 @@ export class ManagerController implements vscode.Disposable {
             return;
         }
         await this.deps.model.refresh();
+        await writeLockFiles(this.deps.model).catch((error: unknown) => Logger.warn(`Writing the lock files failed: ${describeError(error)}`));
         const parts: string[] = [];
         if (summary.written.length > 0) {
             parts.push(`downloaded ${summary.written.length} package${summary.written.length === 1 ? '' : 's'}`);

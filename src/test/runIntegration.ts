@@ -30,6 +30,7 @@ async function main(): Promise<void> {
         'alpm.restore.onOpen': 'off',
         'alpm.download.preferSource': false,
         'alpm.appSource.lookup': false,
+        'alpm.restore.lockFile': true,
     }, null, 2));
     const userData = mkdtempSync(join(tmpdir(), 'alpm-user-'));
     mkdirSync(join(userData, 'User'), { recursive: true });

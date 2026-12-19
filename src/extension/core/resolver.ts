@@ -69,6 +69,7 @@ export interface ResolveContext {
     readonly options: ResolveOptions;
     readonly signal?: AbortSignal;
     readonly excludeAppKey?: string;
+    readonly preferred?: ReadonlyMap<string, AlVersion>;
 }
 
 type Decision =
@@ -208,7 +209,9 @@ async function decide(appId: string, state: AppState, context: ResolveContext, a
         return { kind: 'unresolved', reason: 'not found on any package source' };
     }
     const versions = await context.catalog.versions(choice.primary, context.signal);
-    const selected = alignedWithApplication(choice.primary, versions, state.range, applicationVersion)
+    const preferred = context.preferred?.get(appId);
+    const selected = (preferred ? versions.find(version => versionsEqual(version, preferred) && satisfies(version, state.range)) : undefined)
+        ?? alignedWithApplication(choice.primary, versions, state.range, applicationVersion)
         ?? selectVersion(versions, state.range, context.options.select);
     if (!selected) {
         return { kind: 'unresolved', reason: `no version ${formatRange(state.range)} on ${choice.primary.packageId}` };

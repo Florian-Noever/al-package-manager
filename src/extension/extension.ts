@@ -20,6 +20,7 @@ import { changeBusinessCentralVersion } from './ui/versionAssistant';
 import { ViewHub } from './ui/viewHub';
 import { MissingStatusBar, ManagerPanel, PANEL_VIEW_TYPE, SIDEBAR_VIEW_ID, SidebarProvider } from './ui/views';
 import { ActiveAppTracker } from './workspace/activeAppTracker';
+import { writeLockFiles } from './workspace/lockFiles';
 import { WorkspaceModel } from './workspace/workspaceModel';
 
 import type { AlGoFeed } from './core/alGo';
@@ -122,6 +123,19 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
         vscode.commands.registerCommand('alpm.open', open),
         vscode.commands.registerCommand('alpm.openForApp', (uri?: vscode.Uri) => controller.openForApp(uri)),
         vscode.commands.registerCommand('alpm.changeBusinessCentralVersion', (uri?: vscode.Uri) => changeBusinessCentralVersion(controller, model, uri)),
+        vscode.commands.registerCommand('alpm.writeLockFiles', async () => {
+            await model.refresh();
+            const written = await writeLockFiles(model, model.apps, true);
+            const turnOn = 'Use Them for Restore';
+            const enabled = model.apps.every(app => readSettings(app.folder).lockFile);
+            const choice = await vscode.window.showInformationMessage(
+                `${written === 0 ? 'The lock files were up to date' : `Wrote ${written} lock file${written === 1 ? '' : 's'}`}.${enabled ? '' : ' Restore uses them once alpm.restore.lockFile is on.'}`,
+                ...(enabled ? [] : [turnOn]),
+            );
+            if (choice === turnOn) {
+                await vscode.workspace.getConfiguration(SETTINGS_SECTION).update('restore.lockFile', true, vscode.ConfigurationTarget.Workspace);
+            }
+        }),
         vscode.commands.registerCommand('alpm.showMissing', () => {
             open();
             controller.navigate({ tab: Tab.missing });

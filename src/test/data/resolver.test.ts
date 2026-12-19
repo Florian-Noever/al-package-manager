@@ -109,6 +109,17 @@ describe('resolve', () => {
         ]);
     });
 
+    it('takes the locked version when it still satisfies the requirement', async () => {
+        const core = '4b915d7e-c02a-435f-85ab-649086c1e002';
+        const preferred = new Map([[core, must(parseVersion('27.0.0.1'))], [WellKnownApp.platform, must(parseVersion('27.0.40000'))]]);
+        const result = await resolve([requirement(core, 'Continia Core', '27.0.0.0')], { installed: [], workspaceApps: [], catalog: CATALOG, options: OPTIONS, preferred });
+        const plan = result.downloads.map(each => `${each.candidate.packageId}@${each.version.text}`).sort();
+        expect(plan).toContain(`ContiniaSoftware.ContiniaCore.symbols.${core}@27.0.0.1`);
+        expect(plan).toContain('Microsoft.Platform.symbols@27.0.40000');
+        const tooOld = await resolve([requirement(core, 'Continia Core', '27.4.0.0')], { installed: [], workspaceApps: [], catalog: CATALOG, options: OPTIONS, preferred });
+        expect(tooOld.downloads.find(each => each.appId === core)?.version.text).toBe('27.4.0.442535');
+    });
+
     it('picks the country variants for the whole Microsoft tree', async () => {
         const result = await resolve([requirement(WellKnownApp.application, 'Application', '27.0.0.0')], {
             installed: [],

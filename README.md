@@ -22,6 +22,7 @@ A NuGet package manager for Business Central apps. Browse Microsoft's and AppSou
 - **Source included when available** — Microsoft also publishes its apps as full apps with the AL source. When a source offers both, the full app is downloaded, so *Go to Definition* can open Microsoft's code
 - **Private feeds** — user name and password or token, the Microsoft or GitHub account you are signed in to in VS Code, or browser sign-in through the Azure Artifacts Credential Provider. Secrets live in VS Code's secret storage, never in settings
 - **Restore on open** — a workspace with missing dependencies says so in the status bar, and offers to restore them
+- **Lock file** — with `alpm.restore.lockFile` on, `alpm.lock.json` next to each `app.json` records the exact versions in the package cache after every restore, install or update, and restore takes those versions instead of the newest. Commit it, and the whole team gets the same packages
 - **Sidebar and editor** — the same views in the activity bar and, with a details pane on the right, in an editor tab
 - **Shared download cache** — a package downloaded once is reused by every workspace, and the package lists work offline
 - **Package icons and AppSource listings** — the symbol feeds carry no icons, so ALPM looks up each app's icon in the AppSource store, falls back to its publisher's icon, and shows the Business Central logo for Microsoft's apps. The details pane links to the app's AppSource listing, with the version that is live there and the help and support links. Only the rows on screen are looked up, and the answers are kept for 30 days
@@ -47,6 +48,7 @@ Install and Download work on the selected app. With the default, that is the app
 | --- | --- |
 | AL Package Manager: Open | Opens the package manager in an editor tab |
 | AL Package Manager: Manage Packages for This App | Opens it for the `app.json` you right-clicked |
+| AL Package Manager: Write Lock Files | Writes `alpm.lock.json` next to each `app.json` with the versions in the package cache now |
 | AL Package Manager: Change Business Central Version… | Moves apps to another Business Central version: `application`, `platform`, the `runtime` when it is too new, and each dependency's newest version for that release, after a preview. Also on an `app.json`'s context menu |
 | AL Package Manager: Search Packages… | Opens Browse with a search |
 | AL Package Manager: Restore Missing Dependencies | Downloads everything the selected apps are missing |
@@ -81,6 +83,7 @@ Install and Download work on the selected app. With the default, that is the app
 | `alpm.install.versionFormat` | `string` | `selected` | The version written to `app.json`: the selected one, or `majorMinor` such as `29.2.0.0` |
 | `alpm.install.saveAppJson` | `boolean` | `true` | Save `app.json` after an install, unless it had unsaved changes |
 | `alpm.restore.onOpen` | `string` | `prompt` | When a workspace opens with missing dependencies: `prompt`, `auto` or `off` |
+| `alpm.restore.lockFile` | `boolean` | `false` | Keep an `alpm.lock.json` next to each `app.json` with the exact versions in the package cache, and restore those versions |
 | `alpm.includePrerelease` | `boolean` | `false` | Include prerelease versions |
 | `alpm.appSource.lookup` | `boolean` | `true` | Look up icons and store listings in the public AppSource catalog, which is asked by app ID and publisher name. Off contacts AppSource no more: Microsoft's apps keep the Business Central logo from the feed, the rest show initials |
 | `alpm.catalog.maxAgeHours` | `number` | `24` | How old a source's package list may get before it is downloaded again |

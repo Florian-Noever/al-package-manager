@@ -57,6 +57,17 @@ describe('AL Package Manager', () => {
         assert.deepStrictEqual(api.model.missing(api.model.apps).map(entry => entry.item.name), []);
     });
 
+    it('records the restored versions in the lock file', () => {
+        const lock = JSON.parse(readFileSync(join(workspace, 'sales', 'alpm.lock.json'), 'utf8')) as { packages: Record<string, { name: string; version: string }> };
+        assert.deepStrictEqual(Object.values(lock.packages).map(each => `${each.name} ${each.version}`).sort(), [
+            'Application 27.0.1.1',
+            'Base Application 27.0.1.1',
+            'Contoso Library 1.0.0.0',
+            'System 27.0.500.0',
+            'System Application 27.0.1.1',
+        ]);
+    });
+
     it('labels the dependencies in app.json', async () => {
         const uri = vscode.Uri.file(join(workspace, 'sales', 'app.json'));
         await vscode.workspace.openTextDocument(uri);
