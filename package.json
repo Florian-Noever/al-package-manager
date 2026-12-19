@@ -246,7 +246,7 @@
                             },
                             "url": {
                                 "type": "string",
-                                "description": "URL of the NuGet v3 service index (index.json)."
+                                "description": "URL of the NuGet v3 service index (index.json), or a folder with .nupkg or .app files."
                             },
                             "enabled": {
                                 "type": "boolean",
@@ -311,7 +311,7 @@
                             },
                             "url": {
                                 "type": "string",
-                                "description": "URL of the NuGet v3 service index (index.json)."
+                                "description": "URL of the NuGet v3 service index (index.json), or a folder with .nupkg or .app files."
                             },
                             "authentication": {
                                 "type": "string",

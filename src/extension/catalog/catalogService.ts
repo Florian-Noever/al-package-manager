@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { SourceStatus } from '../../shared/dto';
 import { SearchIndex } from '../core/searchIndex';
 import { CatalogStore, isStale, toEntry } from '../feeds/catalogStore';
+import { isFolderLocation } from '../feeds/folderFeed';
 import { describeError, isAuthenticationError } from '../feeds/http';
 import { Logger } from '../services/logger';
 
@@ -19,6 +20,7 @@ export interface CatalogState {
 }
 
 const HOUR = 60 * 60 * 1000;
+const FOLDER_MAX_AGE = 60_000;
 
 export class CatalogService implements vscode.Disposable {
     private readonly store: CatalogStore;
@@ -114,7 +116,8 @@ export class CatalogService implements vscode.Disposable {
                 this.accept(source.id, catalog);
             }
         }
-        if (catalog && !force && !isStale(catalog, maxAgeHours * HOUR)) {
+        const maxAge = isFolderLocation(source.descriptor.url) ? FOLDER_MAX_AGE : maxAgeHours * HOUR;
+        if (catalog && !force && !isStale(catalog, maxAge)) {
             return;
         }
         this.setState(source.id, { status: SourceStatus.loading, count: catalog?.entries.length, fetchedAt: catalog?.fetchedAt, message: undefined });

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import { isFolderLocation } from '../feeds/folderFeed';
 import { AuthMethod } from '../feeds/nugetSource';
 import { SETTINGS_SECTION } from '../services/settings';
 
@@ -15,14 +16,15 @@ const AUTH_PICKS: readonly Pick<AuthMethod>[] = [
 ];
 
 export async function addSource(): Promise<string | undefined> {
-    const kind = await vscode.window.showQuickPick<Pick<'public' | 'private'>>([
+    const kind = await vscode.window.showQuickPick<Pick<'public' | 'private' | 'folder'>>([
         { label: 'Public source', description: 'No sign-in needed', value: 'public' },
         { label: 'Private source', description: 'Needs sign-in', value: 'private' },
+        { label: 'Folder', description: 'A local or shared folder with .nupkg or .app files', value: 'folder' },
     ], { title: 'Add package source' });
     if (!kind) {
         return undefined;
     }
-    const url = (await vscode.window.showInputBox({
+    const url = kind.value === 'folder' ? await pickFolder() : (await vscode.window.showInputBox({
         title: 'Add package source',
         prompt: 'URL of the NuGet v3 service index',
         placeHolder: 'https://pkgs.dev.azure.com/contoso/_packaging/bc-apps/nuget/v3/index.json',
@@ -62,7 +64,7 @@ export async function addSource(): Promise<string | undefined> {
     if (!target) {
         return undefined;
     }
-    const key = kind.value === 'public' ? 'feeds.public' : 'feeds.private';
+    const key = kind.value === 'private' && !isFolderLocation(url) ? 'feeds.private' : 'feeds.public';
     const configuration = vscode.workspace.getConfiguration(SETTINGS_SECTION);
     const inspected = configuration.inspect<unknown[]>(key);
     const current = target.value === vscode.ConfigurationTarget.Global
@@ -89,7 +91,15 @@ export async function resetSources(): Promise<void> {
     }
 }
 
+async function pickFolder(): Promise<string | undefined> {
+    const picked = await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, canSelectMany: false, title: 'Folder with .nupkg or .app files', openLabel: 'Add Folder' });
+    return picked?.[0]?.fsPath;
+}
+
 function suggestName(url: string): string {
+    if (isFolderLocation(url)) {
+        return url.split(/[\\/]+/).filter(Boolean).at(-1) ?? url;
+    }
     const packaging = /_packaging\/([^/]+)/i.exec(url)?.[1];
     if (packaging) {
         return packaging;

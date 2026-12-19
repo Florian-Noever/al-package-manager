@@ -25,6 +25,7 @@ A NuGet package manager for Business Central apps. Browse Microsoft's and AppSou
 - **Lock file** — with `alpm.restore.lockFile` on, `alpm.lock.json` next to each `app.json` records the exact versions in the package cache after every restore, install or update, and restore takes those versions instead of the newest. Commit it, and the whole team gets the same packages
 - **Sidebar and editor** — the same views in the activity bar and, with a details pane on the right, in an editor tab
 - **Shared download cache** — a package downloaded once is reused by every workspace, and the package lists work offline
+- **Folder sources** — a local or shared folder of `.nupkg` or `.app` files works like a feed, for teams without a NuGet server or without internet access
 - **Package icons and AppSource listings** — the symbol feeds carry no icons, so ALPM looks up each app's icon in the AppSource store, falls back to its publisher's icon, and shows the Business Central logo for Microsoft's apps. The details pane links to the app's AppSource listing, with the version that is live there and the help and support links. Only the rows on screen are looked up, and the answers are kept for 30 days
 
 ---
@@ -113,6 +114,8 @@ A private source in the workspace settings receives credentials only after you a
 ```
 
 **AL-Go feeds.** The `trustedNuGetFeeds` in `.github/AL-Go-Settings.json` and in the projects' `.AL-Go/settings.json` become sources too, so the feeds your pipelines use need no setup. GitHub feeds sign in with your GitHub account in VS Code, Azure DevOps feeds with your Microsoft account, and feeds with an `authTokenSecret` elsewhere ask for a user name and token. Like any workspace-defined source, they receive credentials only after you allow it.
+
+**Folders.** A source's `url` can also be a folder, such as `C:\BC\packages`, `\\server\share\bc` or `./packages` (relative to the workspace folder). Its `.nupkg` files, flat or in `id/version` subfolders, and its `.app` files are listed and restored like a feed's packages. An `.app` file becomes the package `Publisher.Name.AppId`, with its `application`, `platform` and dependencies as the package's dependencies. **Add source** offers *Folder* with a folder picker.
 
 **Patterns.** A source with `patterns` only serves the package IDs that match them, as in AL-Go. This keeps a package from being taken from a feed it doesn't belong to, for example a look-alike of your own app on another feed.
 

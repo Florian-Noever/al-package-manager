@@ -101,12 +101,14 @@ export class NuGetSource {
     private trustedOrigins = new Set<string>();
     private readonly github: GitHubApi | undefined;
     private readonly serves: (packageId: string) => boolean;
+    private readonly indexUrl: string | undefined;
     private githubListing: { readonly at: number; readonly prerelease: boolean; readonly packages: Promise<SearchResultPackage[]> } | undefined;
 
-    public constructor(descriptor: SourceDescriptor, http: HttpClient, authorizer?: Authorizer) {
+    public constructor(descriptor: SourceDescriptor, http: HttpClient, authorizer?: Authorizer, indexUrl?: string) {
         this.descriptor = descriptor;
         this.http = http;
         this.authorizer = authorizer;
+        this.indexUrl = indexUrl;
         try {
             this.trustedOrigins.add(new URL(descriptor.url).origin);
         } catch {
@@ -349,7 +351,7 @@ export class NuGetSource {
 
     private async loadServiceIndex(signal?: AbortSignal): Promise<ServiceIndex> {
         let lastError: unknown;
-        for (const candidate of serviceIndexCandidates(this.descriptor.url)) {
+        for (const candidate of this.indexUrl ? [this.indexUrl] : serviceIndexCandidates(this.descriptor.url)) {
             try {
                 const json = await this.http.json<unknown>(candidate, this.requestOptions(signal));
                 const index = parseServiceIndex(candidate, json);

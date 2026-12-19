@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 
 import { stableId } from '../../shared/stableId';
+import { FOLDER_FEED_INDEX, FolderFeed, isFolderLocation } from '../feeds/folderFeed';
 import { HttpClient } from '../feeds/http';
 import { AuthMethod, NuGetSource, SourceKind, githubApiFor } from '../feeds/nugetSource';
 import { DEFAULT_PUBLIC_FEEDS } from '../services/settings';
+import { folderFileSystem, folderUri } from './folderSource';
 
 import type { CredentialService } from '../auth/credentialService';
 import type { AlGoFeed } from '../core/alGo';
@@ -87,6 +89,7 @@ export function buildDescriptors(settings: AlpmSettings, al: AlSettings, alGoFee
 
 export class SourceRegistry implements vscode.Disposable {
     private readonly http: HttpClient;
+    private readonly userAgent: string;
     private readonly credentials: CredentialService;
     private sources: NuGetSource[] = [];
     private readonly changed = new vscode.EventEmitter<void>();
@@ -94,6 +97,7 @@ export class SourceRegistry implements vscode.Disposable {
 
     public constructor(credentials: CredentialService, userAgent: string) {
         this.credentials = credentials;
+        this.userAgent = userAgent;
         this.http = new HttpClient({ userAgent });
     }
 
@@ -108,6 +112,10 @@ export class SourceRegistry implements vscode.Disposable {
             const existing = previous.get(descriptor.id);
             if (existing && JSON.stringify(existing.descriptor) === JSON.stringify(descriptor)) {
                 return existing;
+            }
+            if (isFolderLocation(descriptor.url)) {
+                const folder = new FolderFeed(folderFileSystem(folderUri(descriptor.url)));
+                return new NuGetSource(descriptor, new HttpClient({ userAgent: this.userAgent, retries: 0, fetch: folder.fetch }), undefined, FOLDER_FEED_INDEX);
             }
             return new NuGetSource(descriptor, this.http, this.credentials.authorizerFor(descriptor));
         });

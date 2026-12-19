@@ -17,3 +17,4 @@
 - A Consolidate tab for workspaces with several apps: what the apps reference at different versions, aligned with one click.
 - Change Business Central Version… moves apps to another release: `application`, `platform`, `runtime` and each dependency's newest fitting version, after a preview, then restores.
 - An optional lock file (`alpm.restore.lockFile`): `alpm.lock.json` records the exact versions in the package cache, and restore takes those versions.
+- Folder sources: a local or shared folder of `.nupkg` or `.app` files works like a feed.
