@@ -161,6 +161,8 @@ npm run dev:webview      # the webview alone, with sample data
 npm run package          # vsce package
 ```
 
+The repository holds no build output. Run `npm ci` once after cloning; F5 then builds the extension and the webview and starts an Extension Development Host. To only try the extension, install the VSIX from a CI run's artifacts or from a release instead.
+
 Behind a proxy, run the smoke test with `NODE_USE_ENV_PROXY=1`.
 
 ### Tests
