@@ -111,7 +111,7 @@ A private source in the workspace settings receives credentials only after you a
 | --- | --- |
 | `basic` | Asks for a user name and a password or personal access token, and keeps them in VS Code's secret storage. Works for Azure DevOps and GitHub tokens, ProGet, Artifactory, BaGet and others |
 | `microsoft` | The Microsoft account signed in to VS Code, with the Azure DevOps scope. VS Code asks once for consent. Set `tenant` to pick a tenant and `provider` to `microsoft-sovereign-cloud` for sovereign clouds |
-| `github` | The GitHub account signed in to VS Code, with the `read:packages` scope |
+| `github` | The GitHub account signed in to VS Code, with the `read:packages` scope. GitHub Packages feeds are listed through GitHub's REST API, because GitHub's NuGet search can't list a whole feed |
 | `browser` | The [Azure Artifacts Credential Provider](https://github.com/microsoft/artifacts-credprovider) signs in through the browser. Remote sessions use the device code. Install it with `dotnet tool install --global Microsoft.Artifacts.CredentialProvider.NuGet.Tool` |
 
 ### How versions are chosen

@@ -1,4 +1,6 @@
 import { compareVersionTexts } from '../../shared/alVersion';
+import { mapWithConcurrency } from '../../shared/concurrency';
+import { firstNonEmpty } from '../../shared/text';
 import { parseNuspec } from '../formats/nuspec';
 import { HttpError, describeError, isNotFound, redactUrl } from './http';
 import { parseServiceIndex, serviceIndexCandidates } from './serviceIndex';
@@ -72,6 +74,21 @@ export interface ListOptions {
 }
 
 const MAX_PAGES = 800;
+const GITHUB_PAGE_SIZE = 100;
+const GITHUB_LISTING_REUSE_MS = 60_000;
+
+export interface GitHubApi {
+    readonly base: string;
+    readonly owner: string;
+}
+
+export function githubApiFor(url: string): GitHubApi | undefined {
+    const match = /^https:\/\/nuget\.(?:pkg\.github\.com|([a-z0-9-]+)\.ghe\.com)\/([^/?#]+)/i.exec(url);
+    if (!match?.[2]) {
+        return undefined;
+    }
+    return { base: match[1] ? `https://api.${match[1].toLowerCase()}.ghe.com` : 'https://api.github.com', owner: match[2] };
+}
 
 export class NuGetSource {
     public readonly descriptor: SourceDescriptor;
@@ -79,6 +96,8 @@ export class NuGetSource {
     private readonly authorizer: Authorizer | undefined;
     private index: Promise<ServiceIndex> | undefined;
     private trustedOrigins = new Set<string>();
+    private readonly github: GitHubApi | undefined;
+    private githubListing: { readonly at: number; readonly prerelease: boolean; readonly packages: Promise<SearchResultPackage[]> } | undefined;
 
     public constructor(descriptor: SourceDescriptor, http: HttpClient, authorizer?: Authorizer) {
         this.descriptor = descriptor;
@@ -88,6 +107,10 @@ export class NuGetSource {
             this.trustedOrigins.add(new URL(descriptor.url).origin);
         } catch {
             this.trustedOrigins = new Set();
+        }
+        this.github = githubApiFor(descriptor.url);
+        if (this.github) {
+            this.trustedOrigins.add(new URL(this.github.base).origin);
         }
     }
 
@@ -104,6 +127,9 @@ export class NuGetSource {
     }
 
     public async search(query: string, options: SearchOptions = {}): Promise<SearchResultPackage[]> {
+        if (this.github) {
+            return this.searchGitHub(this.github, query, options);
+        }
         const index = await this.serviceIndex(options.signal);
         if (!index.searchUrl) {
             throw new HttpError(0, this.descriptor.url, `${this.descriptor.name} has no search service`);
@@ -231,6 +257,68 @@ export class NuGetSource {
             throw new HttpError(404, this.descriptor.url, `${packageId} ${version} is not on ${this.descriptor.name}`);
         }
         return this.http.bytes(url, { ...this.requestOptions(options.signal), ...(options.onProgress ? { onProgress: options.onProgress } : {}) });
+    }
+
+    private async searchGitHub(github: GitHubApi, query: string, options: SearchOptions): Promise<SearchResultPackage[]> {
+        const all = await this.githubPackages(github, options.prerelease ?? false, options.signal);
+        const text = query.trim().toLowerCase();
+        const matches = text === '' ? all : all.filter(each => each.id.toLowerCase().includes(text));
+        const skip = options.skip ?? 0;
+        return matches.slice(skip, skip + (options.take ?? 100));
+    }
+
+    private githubPackages(github: GitHubApi, prerelease: boolean, signal?: AbortSignal): Promise<SearchResultPackage[]> {
+        const cached = this.githubListing;
+        if (cached?.prerelease === prerelease && Date.now() - cached.at < GITHUB_LISTING_REUSE_MS) {
+            return cached.packages;
+        }
+        const packages = this.listGitHub(github, prerelease, signal);
+        this.githubListing = { at: Date.now(), prerelease, packages };
+        packages.catch(() => {
+            if (this.githubListing?.packages === packages) {
+                this.githubListing = undefined;
+            }
+        });
+        return packages;
+    }
+
+    private async listGitHub(github: GitHubApi, prerelease: boolean, signal?: AbortSignal): Promise<SearchResultPackage[]> {
+        const options = { ...this.requestOptions(signal), accept: 'application/vnd.github+json' };
+        const owner = await this.http.json<{ type?: unknown }>(`${github.base}/users/${encodeURIComponent(github.owner)}`, options);
+        const scope = owner.type === 'Organization' ? 'orgs' : 'users';
+        const names: string[] = [];
+        for (let page = 1; page <= MAX_PAGES; page++) {
+            const batch = asArray(await this.http.json<unknown>(
+                `${github.base}/${scope}/${encodeURIComponent(github.owner)}/packages?package_type=nuget&per_page=${GITHUB_PAGE_SIZE}&page=${page}`,
+                options,
+            ));
+            names.push(...batch.flatMap((each) => {
+                const name = asRecord(each)?.name;
+                return typeof name === 'string' ? [name] : [];
+            }));
+            if (batch.length < GITHUB_PAGE_SIZE) {
+                break;
+            }
+        }
+        const packages = await mapWithConcurrency(names, 8, async (id): Promise<SearchResultPackage | undefined> => {
+            const versions = (await this.versions(id, signal)).filter(version => prerelease || !version.includes('-'));
+            const latest = versions.at(-1);
+            if (!latest) {
+                return undefined;
+            }
+            const nuspec = await this.nuspec(id, latest, signal).catch(() => undefined);
+            return {
+                id,
+                version: latest,
+                title: firstNonEmpty(nuspec?.title, id),
+                description: nuspec?.description ?? '',
+                authors: nuspec?.authors ?? '',
+                iconUrl: firstNonEmpty(nuspec?.iconUrl) || undefined,
+                projectUrl: firstNonEmpty(nuspec?.projectUrl) || undefined,
+                versions,
+            };
+        });
+        return packages.filter((each): each is SearchResultPackage => each !== undefined);
     }
 
     private async loadServiceIndex(signal?: AbortSignal): Promise<ServiceIndex> {

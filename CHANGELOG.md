@@ -10,3 +10,4 @@
 - Package icons from the AppSource store, with the publisher's icon and, for Microsoft's apps, the Business Central logo as fallbacks. `alpm.icons.enabled` turns the lookups off.
 - The details pane marks versions that need a newer Business Central than your app, preselects the newest one that fits, and asks before installing one that doesn't.
 - `app.json` shows above each dependency whether it is installed, missing or has an update, with one-click restore and update.
+- GitHub Packages feeds are listed through GitHub's REST API, so Browse shows their packages.
