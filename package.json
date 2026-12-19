@@ -537,7 +537,7 @@
         "package": "vsce package --no-dependencies"
     },
     "devDependencies": {
-        "@stylistic/eslint-plugin": "^5.10.0",
+        "@stylistic/eslint-plugin": "^6.1.0",
         "@types/mocha": "^10.0.10",
         "@types/node": "^26.6.12",
         "@types/vscode": "~1.134.0",
