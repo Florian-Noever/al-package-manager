@@ -1,7 +1,7 @@
 {
     "name": "al-package-manager",
     "displayName": "AL Package Manager",
-    "description": "Browse, download and install Business Central apps from NuGet feeds: a package manager for AL in the style of Visual Studio's NuGet Package Manager",
+    "description": "Browse, download and install Business Central apps from NuGet feeds",
     "icon": "assets/icon-x512.png",
     "publisher": "Florian-Noever",
     "license": "MIT",

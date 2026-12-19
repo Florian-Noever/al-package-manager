@@ -1,6 +1,6 @@
 # <img src="./assets/icon-x48.png" alt="" height="48px"> AL Package Manager
 
-A NuGet package manager for Business Central apps, in the style of Visual Studio's NuGet Package Manager. Browse Microsoft's and AppSource's symbol feeds and your own private feeds, see what your `app.json` files need, and download or install apps into the package cache (`.alpackages`) with one click.
+A NuGet package manager for Business Central apps. Browse Microsoft's and AppSource's symbol feeds and your own private feeds, see what your `app.json` files need, and download or install apps into the package cache (`.alpackages`) with one click.
 
 > **Same rules as the AL Language extension.** The package cache comes from `al.packageCachePath`, the country from `al.symbolsCountryRegion`, extra feeds from `al.nugetFeeds`, and versions are picked the way *AL: Download symbols from global sources* picks them. Both tools agree on what belongs in `.alpackages`.
 
