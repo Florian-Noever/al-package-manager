@@ -12,6 +12,7 @@ import { Logger } from './services/logger';
 import { RestoreOnOpen, SETTINGS_SECTION, affectsSettings, readSettings } from './services/settings';
 import { addSource, resetSources } from './sources/sourceCommands';
 import { SourceRegistry } from './sources/sourceRegistry';
+import { AppJsonLensProvider, LensCommand } from './ui/appJsonLensProvider';
 import { ManagerController } from './ui/controller';
 import { OperationRunner } from './ui/operationRunner';
 import { ViewHub } from './ui/viewHub';
@@ -51,6 +52,7 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
     const icons = createIconResolver(context.globalStorageUri, registry, userAgent);
     const controller = new ManagerController({ context, model, tracker, registry, catalogs, credentials, operations, cache, provenance, hub, runner, icons });
     const statusBar = new MissingStatusBar();
+    const lenses = new AppJsonLensProvider(model, () => ({ rows: controller.availableUpdates, checked: controller.updatesChecked }));
 
     const open = (): void => ManagerPanel.show(context.extensionUri, hub);
     context.subscriptions.push(
@@ -64,6 +66,21 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
         statusBar,
         { dispose: () => void icons.flush() },
         controller.onDidChangeMissing(count => statusBar.update(count)),
+        lenses,
+        controller.onDidChangeMissing(() => lenses.refresh()),
+        vscode.languages.registerCodeLensProvider({ pattern: '**/app.json' }, lenses),
+        vscode.commands.registerCommand(LensCommand.restore, async (appKey: string, appIds: readonly string[]) => {
+            const app = model.appByKey(appKey);
+            if (app) {
+                await controller.restore(appIds.length > 0 ? appIds : undefined, [app]);
+            }
+        }),
+        vscode.commands.registerCommand(LensCommand.update, (appId: string) => controller.updateWithChoice(appId)),
+        vscode.commands.registerCommand(LensCommand.show, (appId: string) => {
+            open();
+            controller.navigate({ packageKey: appId });
+        }),
+        vscode.commands.registerCommand(LensCommand.checkUpdates, () => controller.checkUpdates()),
         vscode.window.registerWebviewViewProvider(SIDEBAR_VIEW_ID, new SidebarProvider(context.extensionUri, hub)),
         vscode.window.registerWebviewPanelSerializer(PANEL_VIEW_TYPE, {
             deserializeWebviewPanel: (panel: vscode.WebviewPanel) => {

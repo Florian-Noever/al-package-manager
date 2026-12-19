@@ -15,6 +15,7 @@ A NuGet package manager for Business Central apps. Browse Microsoft's and AppSou
 - **Installed** — every `.app` in the package cache, with its version, where it came from, whether it carries AL source, and badges for updates, duplicate versions and apps nothing needs
 - **Missing** — what the workspace's `app.json` files need and the cache does not have: the `dependencies`, the `application` and `platform` properties, and everything those depend on in turn. Another app in the workspace counts as present, but its own dependencies still count
 - **Updates** — newer versions within the same major version, with an option to raise the minimum versions in `app.json` too
+- **Status in `app.json`** — above `application`, `platform` and each dependency: the installed version, a newer version when there is one, or what is missing, with one click to restore or update
 - **Details pane** — versions grouped by major, Install and Download, dependencies you can click through, the packages already installed and the apps that need it, and the app's manifest: runtime, target, object ID ranges, help, EULA and privacy links
 - **Install or Download** — *Download* puts the app and its dependencies into the package cache; *Install* also adds it to `app.json`, or raises the version there. Lowering a version asks first. Installing the Application or Platform package sets `"application"` or `"platform"`
 - **Source included when available** — Microsoft also publishes its apps as full apps with the AL source. When a source offers both, the full app is downloaded, so *Go to Definition* can open Microsoft's code
@@ -67,6 +68,7 @@ Install and Download work on the selected app. With the default, that is the app
 | `alpm.feeds.useAlNugetFeeds` | `boolean` | `true` | Also use `al.nugetFeeds`, and honour `al.useOnlyCustomFeeds` |
 | `alpm.appJson.searchDepth` | `integer` | `1` | How deep to look for `app.json`: `0` is the workspace folder itself, `1` also its direct subfolders |
 | `alpm.appJson.exclude` | `array` | `.git`, `node_modules`, … | Folder names skipped while looking |
+| `alpm.appJson.codeLens` | `boolean` | `true` | Show the status of each dependency above it in `app.json` |
 | `alpm.countryRegion` | `string` | `""` | Country of the Microsoft symbol packages, such as `de` or `w1`. Empty uses `al.symbolsCountryRegion`, and asks if that is empty too |
 | `alpm.dependencyVersion` | `string` | `followAl` | Which version a missing dependency gets: `followAl`, `lowest`, `highestPatch`, `highestMinor` or `highest` |
 | `alpm.download.includeDependencies` | `boolean` | `true` | Download a package's dependencies too |

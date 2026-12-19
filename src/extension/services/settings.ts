@@ -40,6 +40,7 @@ export interface AlpmSettings {
     readonly useAlNugetFeeds: boolean;
     readonly searchDepth: number;
     readonly exclude: readonly string[];
+    readonly appJsonCodeLens: boolean;
     readonly countryRegion: string;
     readonly dependencyVersion: DependencyVersionSetting;
     readonly includeDependencies: boolean;
@@ -91,6 +92,7 @@ export function readSettings(scope?: vscode.ConfigurationScope): AlpmSettings {
         useAlNugetFeeds: readBoolean(configuration, 'feeds.useAlNugetFeeds', true),
         searchDepth: readInteger(configuration, 'appJson.searchDepth', 1, 0, 10),
         exclude: readStrings(configuration.get('appJson.exclude'), ['.git', 'node_modules', '.alpackages', '.snapshots', '.vscode']),
+        appJsonCodeLens: readBoolean(configuration, 'appJson.codeLens', true),
         countryRegion: readString(configuration, 'countryRegion', ''),
         dependencyVersion: readEnum(configuration, 'dependencyVersion', DependencyVersionSetting, DependencyVersionSetting.followAl),
         includeDependencies: readBoolean(configuration, 'download.includeDependencies', true),

@@ -374,6 +374,13 @@
                     "markdownDescription": "Folder names skipped while looking for `app.json` files.",
                     "scope": "window"
                 },
+                "alpm.appJson.codeLens": {
+                    "type": "boolean",
+                    "order": 12,
+                    "default": true,
+                    "markdownDescription": "Show above each dependency in `app.json` whether it is installed, missing or has an update, with one-click restore and update.",
+                    "scope": "window"
+                },
                 "alpm.countryRegion": {
                     "type": "string",
                     "order": 20,

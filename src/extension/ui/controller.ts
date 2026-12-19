@@ -70,7 +70,7 @@ export class ManagerController implements vscode.Disposable {
     private readonly deps: ControllerDeps;
     private targetKey: string;
     private updates: UpdateRowDto[] = [];
-    private updatesChecked = false;
+    private updatesWereChecked = false;
     private checkingUpdates = false;
     private catalog: SourcePackageCatalog;
     private readonly liveItems = new Map<string, IndexedPackage>();
@@ -120,6 +120,23 @@ export class ManagerController implements vscode.Disposable {
         return this.updates;
     }
 
+    public get updatesChecked(): boolean {
+        return this.updatesWereChecked;
+    }
+
+    public async updateWithChoice(appId: string): Promise<void> {
+        const row = this.updates.find(each => each.appId === appId);
+        if (!row) {
+            return;
+        }
+        const cacheOnly = { label: 'Update the package cache', raise: false };
+        const raise = { label: `Also raise the version in app.json to ${row.availableVersion}`, raise: true };
+        const pick = await vscode.window.showQuickPick(row.referenced ? [cacheOnly, raise] : [cacheOnly], { title: `Update ${row.name} to ${row.availableVersion}` });
+        if (pick) {
+            await this.update([row.key], pick.raise);
+        }
+    }
+
     public scopeApps(): WorkspaceApp[] {
         const { model, tracker } = this.deps;
         if (this.targetKey === ALL_TARGET) {
@@ -155,7 +172,7 @@ export class ManagerController implements vscode.Disposable {
         send({ type: ExtensionMessageType.state, payload: this.buildState(apps) });
         send({ type: ExtensionMessageType.installed, payload: { rows: toInstalledRows(apps, this.deps.model, this.deps.provenance, this.updates) } });
         send({ type: ExtensionMessageType.missing, payload: { rows: toMissingRows(this.deps.model.missing(apps)) } });
-        send({ type: ExtensionMessageType.updates, payload: { rows: this.updates, checked: this.updatesChecked } });
+        send({ type: ExtensionMessageType.updates, payload: { rows: this.updates, checked: this.updatesWereChecked } });
         this.statusChanged.fire(this.missingCount());
     }
 
@@ -171,7 +188,7 @@ export class ManagerController implements vscode.Disposable {
         this.targetKey = appKey;
         void this.deps.context.workspaceState.update(TARGET_KEY, appKey);
         this.updates = [];
-        this.updatesChecked = false;
+        this.updatesWereChecked = false;
         this.push();
     }
 
@@ -276,7 +293,7 @@ export class ManagerController implements vscode.Disposable {
 
     public async refresh(): Promise<void> {
         this.updates = [];
-        this.updatesChecked = false;
+        this.updatesWereChecked = false;
         this.liveItems.clear();
         this.catalog = this.deps.operations.catalog();
         await Promise.all([this.deps.model.refresh(), this.deps.catalogs.ensureLoaded(true)]);
@@ -888,7 +905,7 @@ export class ManagerController implements vscode.Disposable {
                 }
             });
             this.updates = rows.sort((a, b) => a.name.localeCompare(b.name));
-            this.updatesChecked = true;
+            this.updatesWereChecked = true;
         } finally {
             this.checkingUpdates = false;
             this.push();

@@ -57,6 +57,16 @@ describe('AL Package Manager', () => {
         assert.deepStrictEqual(api.model.missing(api.model.apps).map(entry => entry.item.name), []);
     });
 
+    it('labels the dependencies in app.json', async () => {
+        const uri = vscode.Uri.file(join(workspace, 'sales', 'app.json'));
+        await vscode.workspace.openTextDocument(uri);
+        const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', uri);
+        const titles = lenses.map(lens => lens.command?.title ?? '');
+        assert.ok(titles.includes('✓ 1.0.0.0 installed'), titles.join(' | '));
+        assert.ok(titles.some(title => /^✓ all \d+ packages present$/.test(title)), titles.join(' | '));
+        assert.ok(titles.includes('Check for updates'), titles.join(' | '));
+    });
+
     it('installs a package and adds it to app.json', async () => {
         const app = api.model.apps[0];
         assert.ok(app);
