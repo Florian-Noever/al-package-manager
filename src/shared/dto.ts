@@ -59,6 +59,7 @@ export interface OptionsDto {
 
 export interface HostStateDto {
     readonly sources: readonly SourceDto[];
+    readonly sourceSettings: readonly SourceSettingDto[];
     readonly apps: readonly AppDto[];
     readonly targetAppKey: string;
     readonly activeAppKey: string | undefined;
@@ -273,4 +274,45 @@ export interface ListingDto {
     readonly version: string | undefined;
     readonly helpUrl: string | undefined;
     readonly supportUrl: string | undefined;
+}
+
+export const SourceList = {
+    public: 'public',
+    private: 'private',
+} as const;
+export type SourceList = typeof SourceList[keyof typeof SourceList];
+
+export const SourceChange = {
+    toggle: 'toggle',
+    up: 'up',
+    down: 'down',
+    remove: 'remove',
+} as const;
+export type SourceChange = typeof SourceChange[keyof typeof SourceChange];
+
+export interface SourceSettingDto {
+    readonly list: SourceList;
+    readonly index: number;
+    readonly name: string;
+    readonly url: string;
+    readonly enabled: boolean;
+    readonly authentication: string | undefined;
+    readonly patterns: readonly string[];
+    readonly inWorkspace: boolean;
+    readonly sourceId: string | undefined;
+}
+
+export const SourceTestState = {
+    testing: 'testing',
+    ok: 'ok',
+    signInRequired: 'signInRequired',
+    forbidden: 'forbidden',
+    failed: 'failed',
+} as const;
+export type SourceTestState = typeof SourceTestState[keyof typeof SourceTestState];
+
+export interface SourceTestDto {
+    readonly sourceId: string;
+    readonly state: SourceTestState;
+    readonly message: string;
 }

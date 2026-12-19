@@ -112,7 +112,10 @@ export const workspace = {
                 workspaceValue: workspaceValues.get(full(key)),
                 workspaceFolderValue: undefined,
             }),
-            update: () => Promise.resolve(),
+            update: (key: string, value: unknown, target?: number) => {
+                (target === ConfigurationTarget.Workspace ? workspaceValues : userValues).set(full(key), value);
+                return Promise.resolve();
+            },
         };
     },
     getWorkspaceFolder: () => undefined,

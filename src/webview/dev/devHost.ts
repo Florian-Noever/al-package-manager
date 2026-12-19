@@ -29,6 +29,13 @@ const STATE: HostStateDto = {
         { id: 'apps', name: 'Microsoft Apps', url: '', kind: 'public', authentication: undefined, browse: false, restore: true, status: 'idle', packageCount: undefined, fetchedAt: undefined, message: undefined },
         { id: 'contoso', name: 'Contoso Apps', url: '', kind: 'private', authentication: 'microsoft', browse: true, restore: true, status: 'signInRequired', packageCount: undefined, fetchedAt: undefined, message: 'requires authentication' },
     ],
+    sourceSettings: [
+        { list: 'private', index: 0, name: 'Contoso Apps', url: 'https://pkgs.dev.azure.com/contoso/_packaging/bc-apps/nuget/v3/index.json', enabled: true, authentication: 'microsoft', patterns: ['Contoso.*'], inWorkspace: false, sourceId: 'contoso' },
+        { list: 'public', index: 0, name: 'Microsoft Symbols', url: 'https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSSymbols/nuget/v3/index.json', enabled: true, authentication: undefined, patterns: [], inWorkspace: false, sourceId: 'ms' },
+        { list: 'public', index: 1, name: 'AppSource Symbols', url: 'https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/AppSourceSymbols/nuget/v3/index.json', enabled: true, authentication: undefined, patterns: [], inWorkspace: false, sourceId: 'as' },
+        { list: 'public', index: 2, name: 'Microsoft Apps', url: 'https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSApps/nuget/v3/index.json', enabled: true, authentication: undefined, patterns: [], inWorkspace: false, sourceId: 'apps' },
+        { list: 'public', index: 3, name: 'Old feed', url: 'https://nuget.example.com/v3/index.json', enabled: false, authentication: undefined, patterns: [], inWorkspace: true, sourceId: undefined },
+    ],
     apps: [
         { key: 'sales', id: '11111111-2222-3333-4444-555555555555', name: 'Sales Extension', publisher: 'Contoso', version: '1.4.0.0', folder: 'sales-ext', application: '29.0.0.0', platform: '29.0.0.0', cacheFolders: ['/ws/sales-ext/.alpackages'], country: 'DE', missingCount: 2, error: undefined },
         { key: 'tests', id: '11111111-2222-3333-4444-666666666666', name: 'Sales Extension Tests', publisher: 'Contoso', version: '1.4.0.0', folder: 'sales-ext-test', application: '29.0.0.0', platform: '29.0.0.0', cacheFolders: ['/ws/sales-ext-test/.alpackages'], country: 'DE', missingCount: 0, error: undefined },

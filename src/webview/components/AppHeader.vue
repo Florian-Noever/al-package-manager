@@ -27,7 +27,14 @@
             <button type="button" class="icon-btn" title="Refresh package lists and workspace" @click="store.refresh()">
                 <SvgIcon :icon="Icon.refresh" :spin="host?.scanning" />
             </button>
-            <button type="button" class="icon-btn" title="Package sources" @click="store.manageSources()">
+            <button
+                type="button"
+                class="icon-btn"
+                :class="{ active: store.page.value === 'sources' }"
+                title="Package sources"
+                :aria-pressed="store.page.value === 'sources'"
+                @click="store.page.value = store.page.value === 'sources' ? 'packages' : 'sources'"
+            >
                 <SvgIcon :icon="Icon.settingsGear" />
             </button>
             <button v-if="store.layout === Layout.compact" type="button" class="icon-btn" title="Open in editor" @click="store.openInEditor()">

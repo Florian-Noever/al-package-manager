@@ -15,6 +15,9 @@ import type {
     OptionsDto,
     PackageRowDto,
     PublisherFacetDto,
+    SourceChange,
+    SourceList,
+    SourceTestDto,
     UpdateRowDto,
 } from '@shared/dto';
 import type { InjectionKey, Ref } from 'vue';
@@ -85,6 +88,8 @@ export function createStore(layout: Layout = Layout.wide) {
 
     const icons = createPackageIcons(send);
     const listings = shallowReactive(new Map<string, ListingDto | null>());
+    const sourceTests = shallowReactive(new Map<string, SourceTestDto>());
+    const page = ref<'packages' | 'sources'>('packages');
 
     function search(reset = true): void {
         if (searchTimer) {
@@ -227,6 +232,9 @@ export function createStore(layout: Layout = Layout.wide) {
             case ExtensionMessageType.listing:
                 listings.set(message.payload.appId.toLowerCase(), message.payload.listing);
                 break;
+            case ExtensionMessageType.sourceTest:
+                sourceTests.set(message.payload.sourceId, message.payload);
+                break;
             case ExtensionMessageType.navigate: {
                 const { tab: target, query, packageKey } = message.payload;
                 if (target) {
@@ -243,6 +251,10 @@ export function createStore(layout: Layout = Layout.wide) {
             }
         }
     }
+
+    watch(tab, () => {
+        page.value = 'packages';
+    });
 
     watch([tab, filters, selectedKey, detailsWidth], () => {
         const snapshot: Persisted = {
@@ -276,6 +288,8 @@ export function createStore(layout: Layout = Layout.wide) {
         options,
         icons,
         listings,
+        sourceTests,
+        page,
         detailsWidth,
         showDetails,
         busy,
@@ -306,6 +320,11 @@ export function createStore(layout: Layout = Layout.wide) {
         signIn: (sourceId: string) => send({ type: WebviewMessageType.signIn, sourceId }),
         openInEditor: () => send({ type: WebviewMessageType.openInEditor }),
         cancel: (operationId: string) => send({ type: WebviewMessageType.cancel, operationId }),
+        changeSource: (list: SourceList, index: number, change: SourceChange) => send({ type: WebviewMessageType.changeSource, list, index, change }),
+        addSource: () => send({ type: WebviewMessageType.addSource }),
+        resetSources: () => send({ type: WebviewMessageType.resetSources }),
+        testSource: (sourceId: string) => send({ type: WebviewMessageType.testSource, sourceId }),
+        signOut: (sourceId: string) => send({ type: WebviewMessageType.signOut, sourceId }),
     };
 }
 

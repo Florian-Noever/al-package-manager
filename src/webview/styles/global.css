@@ -135,6 +135,10 @@ button {
     background: var(--vscode-toolbar-hoverBackground);
 }
 
+.icon-btn.active {
+    background: var(--vscode-toolbar-activeBackground, var(--hover));
+}
+
 .icon-btn:disabled {
     opacity: 0.4;
     cursor: default;

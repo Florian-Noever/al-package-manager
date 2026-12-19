@@ -123,6 +123,11 @@ export class NuGetSource {
         return this.descriptor.id;
     }
 
+    public async checkConnection(signal?: AbortSignal): Promise<void> {
+        this.index = undefined;
+        await this.serviceIndex(signal);
+    }
+
     public serviceIndex(signal?: AbortSignal): Promise<ServiceIndex> {
         this.index ??= this.loadServiceIndex(signal).catch((error: unknown) => {
             this.index = undefined;

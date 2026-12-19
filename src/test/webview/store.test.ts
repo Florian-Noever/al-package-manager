@@ -182,6 +182,31 @@ describe('the webview store', () => {
         stop();
     });
 
+    it('manages package sources from the gear button', async () => {
+        const { store, wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        await flushPromises();
+        await wrapper.find('button[title="Package sources"]').trigger('click');
+        expect(store.page.value).toBe('sources');
+        const rows = wrapper.findAll('.source');
+        expect(rows.map(each => each.find('strong').text())).toEqual(['AppSource Symbols', 'Old feed']);
+        expect(rows[0]?.find('.status').text()).toBe('loading…');
+        expect(rows[1]?.find('.status').text()).toBe('off');
+        await rows[1]?.find('input[type="checkbox"]').trigger('change');
+        expect(postedMessages.at(-1)).toEqual({ type: 'changeSource', list: 'public', index: 1, change: 'toggle' });
+        await rows[0]?.find('button[title="Move down"]').trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'changeSource', list: 'public', index: 0, change: 'down' });
+        expect(rows[0]?.find('button[title="Move up"]').attributes('disabled')).toBeDefined();
+        await rows[0]?.findAll('.link').find(each => each.text() === 'Test')?.trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'testSource', sourceId: 'as' });
+        deliver({ type: ExtensionMessageType.sourceTest, payload: { sourceId: 'as', state: 'signInRequired', message: 'Sign-in required' } });
+        await flushPromises();
+        expect(wrapper.findAll('.source')[0]?.find('.status').text()).toBe('Sign-in required');
+        await wrapper.find('button[title="Back to the packages"]').trigger('click');
+        expect(store.page.value).toBe('packages');
+        stop();
+    });
+
     it('switches tabs when the host navigates', async () => {
         const { store, wrapper, stop } = mountApp();
         deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });

@@ -13,3 +13,4 @@
 - GitHub Packages feeds are listed through GitHub's REST API, so Browse shows their packages.
 - Finds the apps of AL-Go repositories with several projects: `app.json` is looked for two folders deep, and every app an AL-Go project lists in `.AL-Go/settings.json` is found wherever it is.
 - The `trustedNuGetFeeds` of the workspace's AL-Go settings are used as sources, and any source can be limited to package IDs that match its `patterns`.
+- A Package sources page (the ⚙ button) to turn sources on and off, reorder, sign in and out, test, add and remove them.

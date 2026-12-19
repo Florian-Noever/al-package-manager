@@ -34,6 +34,7 @@ Open **AL Package Manager** from the activity bar, or run **AL Package Manager: 
 - **Tabs** — Browse, Installed, Missing and Updates, with counts
 - **App selector** — which `app.json` the views and actions work on: the app of the file you last edited (the default), one app, or all apps
 - **Details pane** — select a package in any tab
+- **Package sources** — the ⚙ button lists every source with its status: turn sources on and off, change their order, sign in and out, test the connection, add and remove sources. Sources from AL-Go and `al.nugetFeeds` are listed too
 
 Install and Download work on the selected app. With the default, that is the app of the file you last edited: ALPM searches upward from it until it finds an `app.json`. When no file is open, or none of them belongs to an app, ALPM asks which apps to use.
 

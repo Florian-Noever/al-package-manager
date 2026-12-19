@@ -1,4 +1,5 @@
 import add from '@vscode/codicons/src/icons/add.svg?raw';
+import arrowDown from '@vscode/codicons/src/icons/arrow-down.svg?raw';
 import arrowLeft from '@vscode/codicons/src/icons/arrow-left.svg?raw';
 import arrowUp from '@vscode/codicons/src/icons/arrow-up.svg?raw';
 import check from '@vscode/codicons/src/icons/check.svg?raw';
@@ -24,6 +25,7 @@ import warning from '@vscode/codicons/src/icons/warning.svg?raw';
 
 export const Icon = {
     add,
+    arrowDown,
     arrowLeft,
     arrowUp,
     check,

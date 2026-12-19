@@ -1,6 +1,7 @@
 <template>
     <AppHeader />
-    <main class="body" :class="effectiveLayout">
+    <SourcesView v-if="store.page.value === 'sources'" />
+    <main v-else class="body" :class="effectiveLayout">
         <section v-show="effectiveLayout === Layout.wide || !store.showDetails.value" class="list-pane">
             <BrowseView v-if="store.tab.value === Tab.browse" />
             <InstalledView v-else-if="store.tab.value === Tab.installed" />
@@ -39,6 +40,7 @@ import DetailsPane from './components/DetailsPane.vue';
 import InstalledView from './components/InstalledView.vue';
 import MissingView from './components/MissingView.vue';
 import OperationBar from './components/OperationBar.vue';
+import SourcesView from './components/SourcesView.vue';
 import UpdatesView from './components/UpdatesView.vue';
 import { useStore } from './store';
 

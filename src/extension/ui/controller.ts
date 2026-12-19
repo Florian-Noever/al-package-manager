@@ -16,6 +16,7 @@ import { readNupkg } from '../formats/nupkg';
 import { readAlSettings } from '../services/alSettings';
 import { Logger } from '../services/logger';
 import { readSettings } from '../services/settings';
+import { changeSourceSetting, sourceSettings, testConnection } from '../sources/sourceEditor';
 import { installedByApp, referencesByApp, toAppDto, toInstalledRows, toManifestDto, toMissingRows, toPackageRow } from './mapping';
 
 import type { OperationRunner } from './operationRunner';
@@ -257,6 +258,21 @@ export class ManagerController implements vscode.Disposable {
                 return;
             case 'icons':
                 await this.sendIcons(view, message.apps);
+                return;
+            case 'changeSource':
+                await changeSourceSetting(message.list, message.index, message.change);
+                return;
+            case 'addSource':
+                await vscode.commands.executeCommand('alpm.addSource');
+                return;
+            case 'resetSources':
+                await vscode.commands.executeCommand('alpm.resetSources');
+                return;
+            case 'testSource':
+                await this.testSource(view, message.sourceId);
+                return;
+            case 'signOut':
+                await this.signOutOf(message.sourceId);
         }
     }
 
@@ -356,6 +372,23 @@ export class ManagerController implements vscode.Disposable {
         }
     }
 
+    private async testSource(view: ViewHandle, sourceId: string): Promise<void> {
+        const source = this.deps.registry.get(sourceId);
+        if (!source) {
+            return;
+        }
+        this.deps.hub.post(view, { type: ExtensionMessageType.sourceTest, payload: { sourceId, state: 'testing', message: 'Testing…' } });
+        this.deps.hub.post(view, { type: ExtensionMessageType.sourceTest, payload: await testConnection(source) });
+    }
+
+    private async signOutOf(sourceId: string): Promise<void> {
+        const source = this.deps.registry.get(sourceId);
+        if (source?.descriptor.authentication) {
+            await this.deps.credentials.signOut(source.descriptor);
+            this.push();
+        }
+    }
+
     public async signOut(): Promise<void> {
         const sources = this.deps.registry.all().filter(source => source.descriptor.authentication);
         const pick = await vscode.window.showQuickPick(sources.map(each => ({ label: each.descriptor.name, description: each.descriptor.url, source: each })), { title: 'Sign out of which package source?' });
@@ -385,6 +418,7 @@ export class ManagerController implements vscode.Disposable {
         });
         return {
             sources,
+            sourceSettings: sourceSettings(registry),
             apps: model.apps.map(app => toAppDto(app, model.analysis(app.key)?.missing.length ?? 0)),
             targetAppKey: this.targetKey,
             activeAppKey: tracker.knownApp(model)?.key,

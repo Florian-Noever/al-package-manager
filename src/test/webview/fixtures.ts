@@ -4,6 +4,10 @@ export const HOST_STATE: HostStateDto = {
     sources: [
         { id: 'as', name: 'AppSource Symbols', url: '', kind: 'public', authentication: undefined, browse: true, restore: true, status: 'loading', packageCount: 2000, fetchedAt: undefined, message: undefined },
     ],
+    sourceSettings: [
+        { list: 'public', index: 0, name: 'AppSource Symbols', url: 'https://feed.example/appsource', enabled: true, authentication: undefined, patterns: [], inWorkspace: false, sourceId: 'as' },
+        { list: 'public', index: 1, name: 'Old feed', url: 'https://feed.example/old', enabled: false, authentication: undefined, patterns: [], inWorkspace: false, sourceId: undefined },
+    ],
     apps: [
         { key: 'sales', id: 'id', name: 'Sales', publisher: 'Contoso', version: '1.0.0.0', folder: 'sales', application: '29.0.0.0', platform: '29.0.0.0', cacheFolders: [], country: 'DE', missingCount: 1, error: undefined },
     ],
