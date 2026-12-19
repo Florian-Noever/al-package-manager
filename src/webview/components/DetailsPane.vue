@@ -129,15 +129,16 @@
                         {{ link.label }}<SvgIcon :icon="Icon.linkExternal" />
                     </button>
                 </div>
-                <div v-if="listing" class="links store">
-                    <button type="button" class="link" :title="listing.url" @click="store.openExternal(listing.url)">
-                        View on AppSource<SvgIcon :icon="Icon.linkExternal" />
-                    </button>
-                    <button v-if="listing.helpUrl" type="button" class="link" :title="listing.helpUrl" @click="store.openExternal(listing.helpUrl)">
-                        Help<SvgIcon :icon="Icon.linkExternal" />
-                    </button>
-                    <button v-if="listing.supportUrl" type="button" class="link" :title="listing.supportUrl" @click="store.openExternal(listing.supportUrl)">
-                        Support<SvgIcon :icon="Icon.linkExternal" />
+                <div v-if="listingLinks.length > 0" class="links store">
+                    <button
+                        v-for="link in listingLinks"
+                        :key="link.url"
+                        type="button"
+                        class="link"
+                        :title="link.url"
+                        @click="store.openExternal(link.url)"
+                    >
+                        {{ link.label }}<SvgIcon :icon="Icon.linkExternal" />
                     </button>
                 </div>
                 <div v-if="details.manifestState !== 'loaded' && details.selectedVersion" class="more">
@@ -209,6 +210,20 @@ const versionGroups = computed(() => {
 const canAct = computed(() => !store.busy.value && Boolean(details.value?.selectedVersion) && Boolean(details.value?.packageId));
 const selectedVersion = computed(() => details.value?.versions?.find(version => version.text === details.value?.selectedVersion));
 const listing = computed(() => (details.value?.appId ? store.listings.get(details.value.appId.toLowerCase()) ?? undefined : undefined));
+const listingLinks = computed(() => {
+    const value = listing.value;
+    if (!value) {
+        return [];
+    }
+    const manifestLinks = details.value?.manifest?.links ?? [];
+    const shown = (label: string, url: string | undefined): url is string => url !== undefined
+        && !manifestLinks.some(link => link.url === url || link.label === label);
+    return [
+        { label: 'View on AppSource', url: value.url },
+        ...(shown('Help', value.helpUrl) ? [{ label: 'Help', url: value.helpUrl }] : []),
+        ...(shown('Support', value.supportUrl) ? [{ label: 'Support', url: value.supportUrl }] : []),
+    ];
+});
 
 function onVariant(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;

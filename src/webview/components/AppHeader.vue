@@ -92,10 +92,18 @@ function onTarget(event: Event): void {
 .tabs {
     display: flex;
     gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .tab {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 6px;
     padding: 6px 10px 7px;
