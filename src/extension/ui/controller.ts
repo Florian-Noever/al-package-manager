@@ -953,6 +953,7 @@ export class ManagerController implements vscode.Disposable {
             const country = this.scopeCountry(apps);
             const settings = readSettings(apps[0]?.folder);
             const { behaviour } = behaviourFor(settings.dependencyVersion, readAlSettings(apps[0]?.folder).enforceMinorVersion);
+            const target = this.compatibilityTarget(apps);
             const rows: UpdateRowDto[] = [];
             const appIds = [...new Set([...installed.keys(), ...references.keys()])];
             await mapWithConcurrency(appIds, 6, async (appId) => {
@@ -966,8 +967,10 @@ export class ManagerController implements vscode.Disposable {
                     if (!choice.primary) {
                         return;
                     }
-                    const versions = await this.catalog.versions(choice.primary);
-                    const best = selectVersion(versions, atLeast(currentVersion), {
+                    const primary = choice.primary;
+                    const [versions, requirements] = await Promise.all([this.catalog.versions(primary), this.versionRequirements(primary, target)]);
+                    const fitting = versions.filter(version => fitsTarget(requiredApplication(primary.packageId, version, requirements.get(formatVersion(version))), target));
+                    const best = selectVersion(fitting, atLeast(currentVersion), {
                         behaviour: behaviour === VersionBehaviour.lowest ? VersionBehaviour.highestMinor : behaviour,
                         exactFirst: false,
                         sameMajorFallback: true,
@@ -1032,6 +1035,22 @@ export class ManagerController implements vscode.Disposable {
             return;
         }
         void vscode.window.showInformationMessage(parts.length > 0 ? `${verb}: ${parts.join(', ')}.` : `${verb}: nothing to do, everything is in place.`);
+    }
+
+    public get packageCatalog(): SourcePackageCatalog {
+        return this.catalog;
+    }
+
+    public async appsFor(verb: string, uri?: vscode.Uri): Promise<WorkspaceApp[] | undefined> {
+        if (uri?.path.toLowerCase().endsWith('/app.json')) {
+            const app = await this.deps.model.includeApp(uri);
+            return this.withCountry(app?.appJson ? [app] : []);
+        }
+        return this.withCountry(await this.targetsFor(verb) ?? []);
+    }
+
+    public countryOf(apps: readonly WorkspaceApp[]): string {
+        return this.scopeCountry(apps);
     }
 
     public async openForApp(uri: vscode.Uri | undefined): Promise<void> {

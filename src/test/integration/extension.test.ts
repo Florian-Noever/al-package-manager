@@ -111,6 +111,34 @@ describe('AL Package Manager', () => {
         await waitFor(() => vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.label === 'AL Package Manager')));
     });
 
+    it('moves an app to another Business Central version', async () => {
+        const window = vscode.window as unknown as Record<string, unknown>;
+        const originals = { showQuickPick: window.showQuickPick, showWarningMessage: window.showWarningMessage };
+        const offered: string[] = [];
+        let preview = '';
+        window.showQuickPick = (items: readonly { label: string }[]) => {
+            offered.push(...items.map(item => item.label));
+            return Promise.resolve(items.find(item => item.label === 'Business Central 28'));
+        };
+        window.showWarningMessage = (message: string, options: { detail?: string }) => {
+            preview = `${message}\n${options.detail ?? ''}`;
+            return Promise.resolve('Change app.json Only');
+        };
+        try {
+            const uri = vscode.Uri.file(join(workspace, 'sales', 'app.json'));
+            await vscode.commands.executeCommand('alpm.changeBusinessCentralVersion', uri);
+        } finally {
+            Object.assign(window, originals);
+        }
+        assert.deepStrictEqual(offered, ['Business Central 28', 'Business Central 27']);
+        assert.ok(preview.includes('application 27.0.0.0 → 28.0.0.0'), preview);
+        assert.ok(preview.includes('platform 27.0.0.0 → 28.0.0.0'), preview);
+        assert.ok(!preview.includes('Contoso Library'), preview);
+        const appJson = JSON.parse(readFileSync(join(workspace, 'sales', 'app.json'), 'utf8')) as { application: string; platform: string };
+        assert.strictEqual(appJson.application, '28.0.0.0');
+        assert.strictEqual(appJson.platform, '28.0.0.0');
+    });
+
     it('renders the views', async function () {
         const screenshots = process.env.ALPM_SCREENSHOTS;
         if (!screenshots) {

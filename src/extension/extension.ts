@@ -16,6 +16,7 @@ import { SourceRegistry } from './sources/sourceRegistry';
 import { AppJsonLensProvider, LensCommand } from './ui/appJsonLensProvider';
 import { ManagerController } from './ui/controller';
 import { OperationRunner } from './ui/operationRunner';
+import { changeBusinessCentralVersion } from './ui/versionAssistant';
 import { ViewHub } from './ui/viewHub';
 import { MissingStatusBar, ManagerPanel, PANEL_VIEW_TYPE, SIDEBAR_VIEW_ID, SidebarProvider } from './ui/views';
 import { ActiveAppTracker } from './workspace/activeAppTracker';
@@ -120,6 +121,7 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
         }),
         vscode.commands.registerCommand('alpm.open', open),
         vscode.commands.registerCommand('alpm.openForApp', (uri?: vscode.Uri) => controller.openForApp(uri)),
+        vscode.commands.registerCommand('alpm.changeBusinessCentralVersion', (uri?: vscode.Uri) => changeBusinessCentralVersion(controller, model, uri)),
         vscode.commands.registerCommand('alpm.showMissing', () => {
             open();
             controller.navigate({ tab: Tab.missing });

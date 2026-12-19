@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseAppJson } from '../../extension/core/appJson';
-import { VersionChange, applyTextEdits, classifyVersionChange, detectFormatting, editAppJson } from '../../extension/core/appJsonEdit';
+import { VersionChange, applyTextEdits, classifyVersionChange, currentVersionFor, detectFormatting, editAppJson } from '../../extension/core/appJsonEdit';
 
 const APP_JSON = `{
   "id": "11111111-2222-3333-4444-555555555555",
@@ -61,6 +61,13 @@ describe('parseAppJson', () => {
 });
 
 describe('editAppJson', () => {
+    it('changes the runtime', () => {
+        const withRuntime = applyTextEdits(APP_JSON, editAppJson(APP_JSON, { kind: 'runtime', version: '16.0' }));
+        expect(currentVersionFor(withRuntime, { kind: 'runtime', version: '' })).toBe('16.0');
+        const lowered = applyTextEdits(withRuntime, editAppJson(withRuntime, { kind: 'runtime', version: '15.0' }));
+        expect(currentVersionFor(lowered, { kind: 'runtime', version: '' })).toBe('15.0');
+    });
+
     it('raises an existing dependency in place', () => {
         const edited = applyTextEdits(APP_JSON, editAppJson(APP_JSON, { kind: 'dependency', dependency: { ...CORE, version: '29.2.0.290884' } }));
         expect(edited).toBe(APP_JSON.replace('"version": "27.0.0.0"', '"version": "29.2.0.290884"'));

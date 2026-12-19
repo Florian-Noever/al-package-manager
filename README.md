@@ -47,6 +47,7 @@ Install and Download work on the selected app. With the default, that is the app
 | --- | --- |
 | AL Package Manager: Open | Opens the package manager in an editor tab |
 | AL Package Manager: Manage Packages for This App | Opens it for the `app.json` you right-clicked |
+| AL Package Manager: Change Business Central Version… | Moves apps to another Business Central version: `application`, `platform`, the `runtime` when it is too new, and each dependency's newest version for that release, after a preview. Also on an `app.json`'s context menu |
 | AL Package Manager: Search Packages… | Opens Browse with a search |
 | AL Package Manager: Restore Missing Dependencies | Downloads everything the selected apps are missing |
 | AL Package Manager: Update All Packages | Downloads the newest version of every installed package within its major version |

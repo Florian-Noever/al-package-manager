@@ -16,6 +16,7 @@ export interface DependencyReference {
 export type AppJsonChange =
     | { readonly kind: 'application'; readonly version: string }
     | { readonly kind: 'platform'; readonly version: string }
+    | { readonly kind: 'runtime'; readonly version: string }
     | { readonly kind: 'dependency'; readonly dependency: DependencyReference }
     | { readonly kind: 'removeDependency'; readonly id: string };
 
@@ -48,6 +49,10 @@ export function currentVersionFor(text: string, change: AppJsonChange): string |
             return parsed.app.application;
         case 'platform':
             return parsed.app.platform;
+        case 'runtime': {
+            const runtime = (parse(text) as { runtime?: unknown } | undefined)?.runtime;
+            return typeof runtime === 'string' ? runtime : undefined;
+        }
         case 'dependency':
             return parsed.app.dependencies.find(each => each.id === normalizeAppId(change.dependency.id))?.version;
         case 'removeDependency':
@@ -62,6 +67,8 @@ export function editAppJson(text: string, change: AppJsonChange, formatting: For
             return modify(text, ['application'], change.version, options);
         case 'platform':
             return modify(text, ['platform'], change.version, options);
+        case 'runtime':
+            return modify(text, ['runtime'], change.version, options);
         case 'dependency':
             return editDependency(text, change.dependency, formatting);
         case 'removeDependency': {

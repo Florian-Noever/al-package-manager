@@ -8,10 +8,11 @@
 - Restore missing dependencies from the Missing tab, the status bar or when a workspace opens.
 - Private feeds with a password or token, the Microsoft or GitHub account in VS Code, or the Azure Artifacts Credential Provider.
 - Package icons from the AppSource store, with the publisher's icon and, for Microsoft's apps, the Business Central logo as fallbacks. The details pane links to the app's AppSource listing, its live version, help and support. `alpm.appSource.lookup` turns the AppSource lookups off.
-- The details pane marks versions that need a newer Business Central than your app, preselects the newest one that fits, and asks before installing one that doesn't.
+- The details pane marks versions that need a newer Business Central than your app, preselects the newest one that fits, and asks before installing one that doesn't. Updates skip such versions too.
 - `app.json` shows above each dependency whether it is installed, missing or has an update, with one-click restore and update.
 - GitHub Packages feeds are listed through GitHub's REST API, so Browse shows their packages.
 - Finds the apps of AL-Go repositories with several projects: `app.json` is looked for two folders deep, and every app an AL-Go project lists in `.AL-Go/settings.json` is found wherever it is.
 - The `trustedNuGetFeeds` of the workspace's AL-Go settings are used as sources, and any source can be limited to package IDs that match its `patterns`.
 - A Package sources page (the ⚙ button) to turn sources on and off, reorder, sign in and out, test, add and remove them.
 - A Consolidate tab for workspaces with several apps: what the apps reference at different versions, aligned with one click.
+- Change Business Central Version… moves apps to another release: `application`, `platform`, `runtime` and each dependency's newest fitting version, after a preview, then restores.

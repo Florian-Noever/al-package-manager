@@ -22,65 +22,72 @@ interface FeedPackage {
     readonly dependencies: readonly { id: string; version: string }[];
 }
 
-const MICROSOFT_LINE = '[27.0.0.0,27.1.0.0)';
-
-export const PACKAGES: readonly FeedPackage[] = [
-    {
-        id: 'Microsoft.Application.symbols',
-        version: '27.0.1.1',
-        title: 'Application',
-        publisher: 'Microsoft',
-        app: {
-            id: IDS.application,
-            name: 'Application',
+function microsoftRelease(major: number): FeedPackage[] {
+    const line = `[${major}.0.0.0,${major}.1.0.0)`;
+    const version = `${major}.0.1.1`;
+    return [
+        {
+            id: 'Microsoft.Application.symbols',
+            version,
+            title: 'Application',
             publisher: 'Microsoft',
-            version: '27.0.1.1',
-            platform: '27.0.0.0',
+            app: {
+                id: IDS.application,
+                name: 'Application',
+                publisher: 'Microsoft',
+                version,
+                platform: `${major}.0.0.0`,
+                dependencies: [
+                    { id: IDS.baseApplication, name: 'Base Application', publisher: 'Microsoft', minVersion: version },
+                    { id: IDS.systemApplication, name: 'System Application', publisher: 'Microsoft', minVersion: version },
+                ],
+            },
             dependencies: [
-                { id: IDS.baseApplication, name: 'Base Application', publisher: 'Microsoft', minVersion: '27.0.1.1' },
-                { id: IDS.systemApplication, name: 'System Application', publisher: 'Microsoft', minVersion: '27.0.1.1' },
+                { id: `Microsoft.BaseApplication.symbols.${IDS.baseApplication}`, version: line },
+                { id: `Microsoft.SystemApplication.symbols.${IDS.systemApplication}`, version: line },
+                { id: 'Microsoft.Platform.symbols', version: line },
             ],
         },
-        dependencies: [
-            { id: `Microsoft.BaseApplication.symbols.${IDS.baseApplication}`, version: MICROSOFT_LINE },
-            { id: `Microsoft.SystemApplication.symbols.${IDS.systemApplication}`, version: MICROSOFT_LINE },
-            { id: 'Microsoft.Platform.symbols', version: MICROSOFT_LINE },
-        ],
-    },
-    {
-        id: `Microsoft.BaseApplication.symbols.${IDS.baseApplication}`,
-        version: '27.0.1.1',
-        title: 'Base Application',
-        publisher: 'Microsoft',
-        app: {
-            id: IDS.baseApplication,
-            name: 'Base Application',
+        {
+            id: `Microsoft.BaseApplication.symbols.${IDS.baseApplication}`,
+            version,
+            title: 'Base Application',
             publisher: 'Microsoft',
-            version: '27.0.1.1',
-            platform: '27.0.0.0',
-            dependencies: [{ id: IDS.systemApplication, name: 'System Application', publisher: 'Microsoft', minVersion: '27.0.1.1' }],
+            app: {
+                id: IDS.baseApplication,
+                name: 'Base Application',
+                publisher: 'Microsoft',
+                version,
+                platform: `${major}.0.0.0`,
+                dependencies: [{ id: IDS.systemApplication, name: 'System Application', publisher: 'Microsoft', minVersion: version }],
+            },
+            dependencies: [
+                { id: `Microsoft.SystemApplication.symbols.${IDS.systemApplication}`, version: line },
+                { id: 'Microsoft.Platform.symbols', version: line },
+            ],
         },
-        dependencies: [
-            { id: `Microsoft.SystemApplication.symbols.${IDS.systemApplication}`, version: MICROSOFT_LINE },
-            { id: 'Microsoft.Platform.symbols', version: MICROSOFT_LINE },
-        ],
-    },
-    {
-        id: `Microsoft.SystemApplication.symbols.${IDS.systemApplication}`,
-        version: '27.0.1.1',
-        title: 'System Application',
-        publisher: 'Microsoft',
-        app: { id: IDS.systemApplication, name: 'System Application', publisher: 'Microsoft', version: '27.0.1.1', platform: '27.0.0.0' },
-        dependencies: [{ id: 'Microsoft.Platform.symbols', version: MICROSOFT_LINE }],
-    },
-    {
-        id: 'Microsoft.Platform.symbols',
-        version: '27.0.500',
-        title: 'Platform',
-        publisher: 'Microsoft',
-        app: { id: IDS.platform, name: 'System', publisher: 'Microsoft', version: '27.0.500.0' },
-        dependencies: [],
-    },
+        {
+            id: `Microsoft.SystemApplication.symbols.${IDS.systemApplication}`,
+            version,
+            title: 'System Application',
+            publisher: 'Microsoft',
+            app: { id: IDS.systemApplication, name: 'System Application', publisher: 'Microsoft', version, platform: `${major}.0.0.0` },
+            dependencies: [{ id: 'Microsoft.Platform.symbols', version: line }],
+        },
+        {
+            id: 'Microsoft.Platform.symbols',
+            version: `${major}.0.500`,
+            title: 'Platform',
+            publisher: 'Microsoft',
+            app: { id: IDS.platform, name: 'System', publisher: 'Microsoft', version: `${major}.0.500.0` },
+            dependencies: [],
+        },
+    ];
+}
+
+export const PACKAGES: readonly FeedPackage[] = [
+    ...microsoftRelease(27),
+    ...microsoftRelease(28),
     ...['1.0.0.0', '1.2.0.0'].map(version => ({
         id: `Contoso.ContosoLibrary.symbols.${IDS.library}`,
         version,

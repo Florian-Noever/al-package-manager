@@ -102,6 +102,11 @@
                 "icon": "$(package)"
             },
             {
+                "command": "alpm.changeBusinessCentralVersion",
+                "title": "Change Business Central Version…",
+                "category": "AL Package Manager"
+            },
+            {
                 "command": "alpm.search",
                 "title": "Search Packages…",
                 "category": "AL Package Manager"
@@ -203,6 +208,11 @@
                     "command": "alpm.openForApp",
                     "when": "resourceFilename == app.json",
                     "group": "navigation@90"
+                },
+                {
+                    "command": "alpm.changeBusinessCentralVersion",
+                    "when": "resourceFilename == app.json",
+                    "group": "navigation@91"
                 }
             ],
             "editor/title/context": [
