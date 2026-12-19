@@ -1,6 +1,6 @@
 <template>
     <div class="package-row" :class="{ selected }" role="option" :aria-selected="selected" @click="$emit('select')">
-        <PackageIcon :title="row.title" :publisher="row.publisher" :image="row.iconUrl" />
+        <PackageIcon :title="row.title" :publisher="row.publisher" :app-id="row.appId" :image="row.iconUrl" />
         <div class="text">
             <div class="line">
                 <span class="title ellipsis">{{ row.title }}</span>

@@ -11,6 +11,9 @@ import { HOST_STATE, details, packageRow } from './fixtures';
 
 import type { ExtensionMessage } from '@shared/messages';
 
+const CORE = '4b915d7e-c02a-435f-85ab-649086c1e002';
+const BASE = '437dbf0e-84ff-417a-965d-ed2bb9650972';
+
 function deliver(message: ExtensionMessage): void {
     window.dispatchEvent(new MessageEvent('message', { data: message }));
 }
@@ -90,13 +93,52 @@ describe('the webview store', () => {
         await flushPromises();
         expect(wrapper.find('.details h2').text()).toBe('Continia Core');
         await wrapper.findAll('.buttons .btn')[0]?.trigger('click');
-        expect(postedMessages.at(-1)).toMatchObject({
+        expect(postedMessages.filter(message => message.type === 'install').at(-1)).toMatchObject({
             type: 'install',
             key: 'core',
             packageId: 'ContiniaSoftware.ContiniaCore.symbols.4b915d7e-c02a-435f-85ab-649086c1e002',
             version: '29.2.0.290884',
             options: { includeDependencies: true, preferSource: true },
         });
+        stop();
+    });
+
+    it('asks the host for the icons of the rows on screen and shows them', async () => {
+        vi.useFakeTimers();
+        const { wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        const rows = [{ ...packageRow('core'), appId: CORE, publisher: 'Continia Software' }, { ...packageRow('base'), appId: BASE.toUpperCase(), publisher: 'Microsoft' }, packageRow('no-guid')];
+        deliver({ type: ExtensionMessageType.searchResults, payload: { requestId: lastSearch().requestId, total: rows.length, skip: 0, rows, publishers: [], partial: false } });
+        await flushPromises();
+        expect(postedMessages.some(message => message.type === 'icons')).toBe(false);
+        vi.advanceTimersByTime(150);
+        const requests = postedMessages.filter(message => message.type === 'icons');
+        expect(requests).toEqual([{ type: 'icons', apps: [{ appId: CORE, publisher: 'Continia Software' }, { appId: BASE, publisher: 'Microsoft' }] }]);
+        deliver({ type: ExtensionMessageType.icons, payload: { icons: { [CORE]: { url: 'https://cdn.example/core.png', tile: false }, [BASE]: { url: 'data:image/png;base64,AAAA', tile: true } } } });
+        await flushPromises();
+        const images = wrapper.findAll('.package-row img.package-icon');
+        expect(images.map(image => image.attributes('src'))).toEqual(['https://cdn.example/core.png', 'data:image/png;base64,AAAA']);
+        expect(images.map(image => image.classes('tile'))).toEqual([false, true]);
+        expect(wrapper.findAll('.package-row .monogram')).toHaveLength(1);
+        stop();
+    });
+
+    it('asks again after the host resets the icons', async () => {
+        vi.useFakeTimers();
+        const { wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        const rows = [{ ...packageRow('core'), appId: CORE, publisher: 'Continia Software' }];
+        deliver({ type: ExtensionMessageType.searchResults, payload: { requestId: lastSearch().requestId, total: 1, skip: 0, rows, publishers: [], partial: false } });
+        await flushPromises();
+        vi.advanceTimersByTime(150);
+        deliver({ type: ExtensionMessageType.icons, payload: { icons: { [CORE]: { url: 'https://cdn.example/core.png', tile: false } } } });
+        await flushPromises();
+        expect(wrapper.find('.package-row img').exists()).toBe(true);
+        deliver({ type: ExtensionMessageType.icons, payload: { icons: {}, reset: true } });
+        await flushPromises();
+        expect(wrapper.find('.package-row img').exists()).toBe(false);
+        vi.advanceTimersByTime(150);
+        expect(postedMessages.filter(message => message.type === 'icons')).toHaveLength(2);
         stop();
     });
 

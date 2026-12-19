@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import { compareVersionTexts, formatVersion, parseVersion, toMajorMinor } from '../../shared/alVersion';
 import { appFileName } from '../../shared/appFileName';
+import { mapWithConcurrency } from '../../shared/concurrency';
 import { PackageKind, fullAppIdFor, isApplicationAppId, isPlatformAppId, parsePackageId } from '../../shared/packageId';
 import { VersionChange, classifyVersionChange, currentVersionFor, detectFormatting, editAppJson } from '../core/appJsonEdit';
 import { OriginKind } from '../core/model';
@@ -14,7 +15,7 @@ import { readNupkg } from '../formats/nupkg';
 import { readAlSettings } from '../services/alSettings';
 import { Logger } from '../services/logger';
 import { readSettings, VersionFormat } from '../services/settings';
-import { deleteFile, mapWithConcurrency, writeFileAtomic } from './fileOps';
+import { deleteFile, writeFileAtomic } from './fileOps';
 
 import type { GlobalPackageCache } from './globalCache';
 import type { Provenance } from './provenance';

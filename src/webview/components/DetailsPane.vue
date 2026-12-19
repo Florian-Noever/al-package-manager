@@ -10,7 +10,14 @@
                 <button v-if="store.layout === Layout.compact" type="button" class="icon-btn" title="Back to the list" @click="store.closeDetails()">
                     <SvgIcon :icon="Icon.arrowLeft" />
                 </button>
-                <PackageIcon :title="details.title" :publisher="details.publisher" :image="details.manifest?.logo" :size="44" />
+                <PackageIcon
+                    :title="details.title"
+                    :publisher="details.publisher"
+                    :app-id="details.appId"
+                    :image="details.manifest?.logo"
+                    tile
+                    :size="44"
+                />
                 <div class="head-text">
                     <h2 class="ellipsis" :title="details.title">{{ details.title }}</h2>
                     <div class="muted ellipsis">by {{ details.publisher || 'unknown publisher' }}</div>

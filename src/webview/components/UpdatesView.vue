@@ -24,7 +24,7 @@
             <template #default="{ item }">
                 <div class="row" :class="{ selected: item.key === store.selectedKey.value }" role="option" :aria-selected="item.key === store.selectedKey.value" @click="store.select(item.key)">
                     <input type="checkbox" :checked="selected.has(item.key)" :aria-label="`Update ${item.name}`" @click.stop @change="toggle(item.key)">
-                    <PackageIcon :title="item.name" :publisher="item.publisher" :size="28" />
+                    <PackageIcon :title="item.name" :publisher="item.publisher" :app-id="item.appId" :size="28" />
                     <div class="text">
                         <div class="line">
                             <span class="title ellipsis">{{ item.name }}</span>

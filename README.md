@@ -22,6 +22,7 @@ A NuGet package manager for Business Central apps, in the style of Visual Studio
 - **Restore on open** — a workspace with missing dependencies says so in the status bar, and offers to restore them
 - **Sidebar and editor** — the same views in the activity bar and, with a details pane on the right, in an editor tab
 - **Shared download cache** — a package downloaded once is reused by every workspace, and the package lists work offline
+- **Package icons** — the symbol feeds carry no icons, so ALPM looks up each app's icon in the AppSource store, falls back to its publisher's icon, and shows the Business Central logo for Microsoft's apps. Only the rows on screen are looked up, and the answers are kept for 30 days
 
 ---
 
@@ -75,6 +76,7 @@ Install and Download work on the selected app. With the default, that is the app
 | `alpm.install.saveAppJson` | `boolean` | `true` | Save `app.json` after an install, unless it had unsaved changes |
 | `alpm.restore.onOpen` | `string` | `prompt` | When a workspace opens with missing dependencies: `prompt`, `auto` or `off` |
 | `alpm.includePrerelease` | `boolean` | `false` | Include prerelease versions |
+| `alpm.icons.enabled` | `boolean` | `true` | Show package icons from the AppSource catalog, which is asked by app ID and publisher name. Off shows initials and looks nothing up |
 | `alpm.catalog.maxAgeHours` | `number` | `24` | How old a source's package list may get before it is downloaded again |
 | `alpm.cache.maxSizeMB` | `number` | `4096` | Size limit of the shared download cache |
 | `alpm.http.maxConcurrentDownloads` | `integer` | `4` | Parallel downloads |
@@ -91,7 +93,7 @@ From the AL Language extension, ALPM reads `al.packageCachePath` (the first path
 | AppSource Symbols | Symbols of AppSource apps, such as Continia's | listed and used |
 | Microsoft Apps | The same Microsoft apps as full apps with AL source | used, not listed in Browse |
 
-A private source in the workspace settings receives credentials only after you allow it, and in Restricted Mode only sources from your user settings count.
+A private source in the workspace settings receives credentials only after you allow it, and in Restricted Mode only the sources and `alpm.icons.enabled` from your user settings count.
 
 ```json
 "alpm.feeds.private": [

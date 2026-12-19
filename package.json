@@ -41,7 +41,8 @@
             "description": "In Restricted Mode, package sources defined by the workspace are ignored; only sources from your user settings are used.",
             "restrictedConfigurations": [
                 "alpm.feeds.public",
-                "alpm.feeds.private"
+                "alpm.feeds.private",
+                "alpm.icons.enabled"
             ]
         },
         "virtualWorkspaces": false
@@ -466,6 +467,13 @@
                     "order": 60,
                     "default": false,
                     "markdownDescription": "Include prerelease versions by default.",
+                    "scope": "window"
+                },
+                "alpm.icons.enabled": {
+                    "type": "boolean",
+                    "order": 65,
+                    "default": true,
+                    "markdownDescription": "Show package icons. They are looked up in the public AppSource catalog by app ID and publisher name, and Microsoft's apps show the Business Central logo from the Microsoft Apps feed. When off, packages show their initials and nothing is looked up.",
                     "scope": "window"
                 },
                 "alpm.catalog.maxAgeHours": {

@@ -2,6 +2,7 @@ import { computed, inject, reactive, ref, watch } from 'vue';
 
 import { Layout, OperationState, Tab } from '@shared/dto';
 import { ExtensionMessageType, WebviewMessageType, isExtensionMessage } from '@shared/messages';
+import { createPackageIcons } from './packageIcons';
 import { getState, postMessage, setState } from './vscode';
 
 import type {
@@ -80,6 +81,8 @@ export function createStore(layout: Layout = Layout.wide) {
     function send(message: Record<string, unknown> & { type: string }): void {
         postMessage(message);
     }
+
+    const icons = createPackageIcons(send);
 
     function search(reset = true): void {
         if (searchTimer) {
@@ -213,6 +216,9 @@ export function createStore(layout: Layout = Layout.wide) {
                 }
                 break;
             }
+            case ExtensionMessageType.icons:
+                icons.receive(message.payload);
+                break;
             case ExtensionMessageType.navigate: {
                 const { tab: target, query, packageKey } = message.payload;
                 if (target) {
@@ -260,6 +266,7 @@ export function createStore(layout: Layout = Layout.wide) {
         updatesChecked,
         operations,
         options,
+        icons,
         detailsWidth,
         showDetails,
         busy,

@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 
 import { compareVersions, compareVersionTexts, formatVersion, parseVersion } from '../../shared/alVersion';
+import { mapWithConcurrency } from '../../shared/concurrency';
 import { Tab } from '../../shared/dto';
 import { ExtensionMessageType } from '../../shared/messages';
-import { PackageKind, fullAppIdFor, parsePackageId } from '../../shared/packageId';
+import { PackageKind, fullAppIdFor, normalizeAppId, parsePackageId } from '../../shared/packageId';
 import { atLeast, formatRange } from '../../shared/versionRange';
 import { chooseVariant } from '../core/resolver';
 import { ALL_COUNTRIES, KindFilter, SearchIndex, SearchSort, displayVariant } from '../core/searchIndex';
@@ -11,7 +12,6 @@ import { DependencyVersionSetting, VersionBehaviour, behaviourFor, selectVersion
 import { describeError } from '../feeds/http';
 import { readAppFile } from '../formats/appFile';
 import { readNupkg } from '../formats/nupkg';
-import { mapWithConcurrency } from '../operations/fileOps';
 import { readAlSettings } from '../services/alSettings';
 import { Logger } from '../services/logger';
 import { readSettings } from '../services/settings';
@@ -22,6 +22,8 @@ import type { ViewHandle, ViewHub } from './viewHub';
 import type {
     DetailsDto,
     HostStateDto,
+    IconDto,
+    IconRequestDto,
     OptionsDto,
     SearchRequestDto,
     SourceDto,
@@ -32,6 +34,7 @@ import type { NavigatePayload, WebviewMessage } from '../../shared/messages';
 import type { CredentialService } from '../auth/credentialService';
 import type { CatalogService } from '../catalog/catalogService';
 import type { CandidatePackage, CandidateVersion } from '../core/resolver';
+import type { IconResolver } from '../feeds/iconResolver';
 import type { IndexedPackage, PackageVariant, SearchHit } from '../core/searchIndex';
 import type { SourcePackageCatalog } from '../feeds/packageCatalog';
 import type { GlobalPackageCache } from '../operations/globalCache';
@@ -57,6 +60,7 @@ export interface ControllerDeps {
     readonly provenance: Provenance;
     readonly hub: ViewHub;
     readonly runner: OperationRunner;
+    readonly icons: Pick<IconResolver, 'cached' | 'resolve'>;
 }
 
 export class ManagerController implements vscode.Disposable {
@@ -152,6 +156,10 @@ export class ManagerController implements vscode.Disposable {
         this.statusChanged.fire(this.missingCount());
     }
 
+    public resetIcons(): void {
+        this.deps.hub.broadcast({ type: ExtensionMessageType.icons, payload: { icons: {}, reset: true } });
+    }
+
     public navigate(payload: NavigatePayload): void {
         this.deps.hub.broadcast({ type: ExtensionMessageType.navigate, payload });
     }
@@ -226,7 +234,31 @@ export class ManagerController implements vscode.Disposable {
                 return;
             case 'cancel':
                 this.deps.runner.cancel(message.operationId);
-                
+                return;
+            case 'icons':
+                await this.sendIcons(view, message.apps);
+        }
+    }
+
+    private async sendIcons(view: ViewHandle, apps: readonly IconRequestDto[]): Promise<void> {
+        const post = (icons: ReadonlyMap<string, IconDto | null>): void => {
+            if (icons.size > 0) {
+                this.deps.hub.post(view, { type: ExtensionMessageType.icons, payload: { icons: Object.fromEntries(icons) } });
+            }
+        };
+        if (!readSettings().iconsEnabled) {
+            post(new Map(apps.map(app => [normalizeAppId(app.appId), null])));
+            return;
+        }
+        const cached = await this.deps.icons.cached(apps);
+        post(cached);
+        const unknown = apps.filter(app => !cached.has(normalizeAppId(app.appId)));
+        if (unknown.length === 0) {
+            return;
+        }
+        const resolved = await this.deps.icons.resolve(unknown);
+        if (readSettings().iconsEnabled) {
+            post(resolved);
         }
     }
 

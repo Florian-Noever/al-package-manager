@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { Tab } from '../shared/dto';
 import { CredentialService } from './auth/credentialService';
 import { CatalogService } from './catalog/catalogService';
+import { createIconResolver } from './catalog/packageIcons';
 import { GlobalPackageCache } from './operations/globalCache';
 import { PackageOperations } from './operations/packageOperations';
 import { Provenance } from './operations/provenance';
@@ -32,8 +33,9 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
     const packageVersion = (context.extension.packageJSON as { version?: unknown }).version;
     const version = typeof packageVersion === 'string' ? packageVersion : '0.0.0';
 
+    const userAgent = `al-package-manager/${version} (VS Code ${vscode.version})`;
     const credentials = new CredentialService(context, () => readSettings().credentialProviderPath);
-    const registry = new SourceRegistry(credentials, `al-package-manager/${version} (VS Code ${vscode.version})`);
+    const registry = new SourceRegistry(credentials, userAgent);
     registry.reload(readSettings(), readAlSettings());
     const catalogs = new CatalogService(context.globalStorageUri, registry, () => {
         const settings = readSettings();
@@ -46,7 +48,8 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
     const hub = new ViewHub();
     const runner = new OperationRunner(hub);
     const operations = new PackageOperations({ model, registry, cache, provenance, run: runner.run });
-    const controller = new ManagerController({ context, model, tracker, registry, catalogs, credentials, operations, cache, provenance, hub, runner });
+    const icons = createIconResolver(context.globalStorageUri, registry, userAgent);
+    const controller = new ManagerController({ context, model, tracker, registry, catalogs, credentials, operations, cache, provenance, hub, runner, icons });
     const statusBar = new MissingStatusBar();
 
     const open = (): void => ManagerPanel.show(context.extensionUri, hub);
@@ -59,6 +62,7 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
         runner,
         controller,
         statusBar,
+        { dispose: () => void icons.flush() },
         controller.onDidChangeMissing(count => statusBar.update(count)),
         vscode.window.registerWebviewViewProvider(SIDEBAR_VIEW_ID, new SidebarProvider(context.extensionUri, hub)),
         vscode.window.registerWebviewPanelSerializer(PANEL_VIEW_TYPE, {
@@ -68,6 +72,9 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
             },
         }),
         vscode.workspace.onDidChangeConfiguration((event) => {
+            if (event.affectsConfiguration(`${SETTINGS_SECTION}.icons`)) {
+                controller.resetIcons();
+            }
             if (event.affectsConfiguration(`${SETTINGS_SECTION}.feeds`) || affectsAlSettings(event)) {
                 registry.reload(readSettings(), readAlSettings());
             } else if (affectsSettings(event)) {

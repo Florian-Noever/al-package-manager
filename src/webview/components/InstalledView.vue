@@ -17,7 +17,7 @@
         >
             <template #default="{ item }">
                 <div class="row" :class="{ selected: item.key === selectedRowKey }" role="option" :aria-selected="item.key === selectedRowKey" @click="open(item)">
-                    <PackageIcon :title="item.name" :publisher="item.publisher" />
+                    <PackageIcon :title="item.name" :publisher="item.publisher" :app-id="item.appId" />
                     <div class="text">
                         <div class="line">
                             <span class="title ellipsis">{{ item.name }}</span>

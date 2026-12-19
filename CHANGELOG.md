@@ -7,3 +7,4 @@
 - Install adds a package to `app.json`; Download only fills the package cache. Both include the dependencies, and prefer the full app with AL source when a source offers it.
 - Restore missing dependencies from the Missing tab, the status bar or when a workspace opens.
 - Private feeds with a password or token, the Microsoft or GitHub account in VS Code, or the Azure Artifacts Credential Provider.
+- Package icons from the AppSource store, with the publisher's icon and, for Microsoft's apps, the Business Central logo as fallbacks. `alpm.icons.enabled` turns the lookups off.

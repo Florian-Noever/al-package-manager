@@ -1,12 +1,14 @@
 import { OperationState } from '@shared/dto';
 import { ExtensionMessageType } from '@shared/messages';
 
-import type { DetailsDto, HostStateDto, InstalledRowDto, MissingRowDto, PackageRowDto, UpdateRowDto } from '@shared/dto';
+import type { DetailsDto, HostStateDto, IconDto, IconRequestDto, InstalledRowDto, MissingRowDto, PackageRowDto, UpdateRowDto } from '@shared/dto';
 import type { ExtensionMessage } from '@shared/messages';
 
 const BASE = '437dbf0e-84ff-417a-965d-ed2bb9650972';
 const SYSTEM_APP = '63ca2fa4-4f03-4f2b-a480-172fef340d3f';
 const CORE = '4b915d7e-c02a-435f-85ab-649086c1e002';
+const CONTINIA_ICON = 'https://catalogartifact.azureedge.net/publicartifacts/continia365.continia-banking-usa-458ab19b-0ed1-4ce8-8e75-55dd263619fa/image2_Continia.png';
+const MICROSOFT_TILE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="1.4" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>')}`;
 
 const PACKAGES: PackageRowDto[] = [
     row(BASE, `Microsoft.BaseApplication.DE.symbols.${BASE}`, 'Base Application', 'Microsoft', 'Business logic for sales, purchasing, inventory, finance and more.', '29.2.59433.59953', 'DE', 'Microsoft Symbols', '29.0.53280.56270'),
@@ -106,6 +108,12 @@ function respond(message: { type: string } & Record<string, unknown>): void {
         case 'select':
             post({ type: ExtensionMessageType.details, payload: details(message.key as string, message.version as string | undefined) });
             break;
+        case 'icons':
+            post({
+                type: ExtensionMessageType.icons,
+                payload: { icons: Object.fromEntries((message.apps as IconRequestDto[]).map(app => [app.appId, devIcon(app.publisher)])) },
+            });
+            break;
         case 'install':
         case 'download':
             simulateOperation(message.type === 'install' ? 'Installing Continia Core' : 'Downloading Continia Core');
@@ -113,6 +121,13 @@ function respond(message: { type: string } & Record<string, unknown>): void {
         default:
             break;
     }
+}
+
+function devIcon(publisher: string): IconDto | null {
+    if (publisher === 'Continia Software') {
+        return { url: CONTINIA_ICON, tile: false };
+    }
+    return publisher === 'Microsoft' ? { url: MICROSOFT_TILE, tile: true } : null;
 }
 
 function details(key: string, version: string | undefined): DetailsDto {

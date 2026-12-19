@@ -250,3 +250,13 @@ export interface OperationDto {
     readonly percent: number | undefined;
     readonly state: OperationState;
 }
+
+export interface IconDto {
+    readonly url: string;
+    readonly tile: boolean;
+}
+
+export interface IconRequestDto {
+    readonly appId: string;
+    readonly publisher: string;
+}

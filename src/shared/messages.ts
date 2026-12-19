@@ -1,6 +1,10 @@
+import { isGuid } from './packageId';
+
 import type {
     DetailsDto,
     HostStateDto,
+    IconDto,
+    IconRequestDto,
     InstalledRowDto,
     MissingRowDto,
     OperationDto,
@@ -20,6 +24,7 @@ export const ExtensionMessageType = {
     updates: 'updates',
     operation: 'operation',
     navigate: 'navigate',
+    icons: 'icons',
 } as const;
 export type ExtensionMessageType = typeof ExtensionMessageType[keyof typeof ExtensionMessageType];
 
@@ -37,7 +42,13 @@ export type ExtensionMessage =
     | { readonly type: typeof ExtensionMessageType.missing; readonly payload: { readonly rows: readonly MissingRowDto[] } }
     | { readonly type: typeof ExtensionMessageType.updates; readonly payload: { readonly rows: readonly UpdateRowDto[]; readonly checked: boolean } }
     | { readonly type: typeof ExtensionMessageType.operation; readonly payload: OperationDto }
-    | { readonly type: typeof ExtensionMessageType.navigate; readonly payload: NavigatePayload };
+    | { readonly type: typeof ExtensionMessageType.navigate; readonly payload: NavigatePayload }
+    | { readonly type: typeof ExtensionMessageType.icons; readonly payload: IconsPayload };
+
+export interface IconsPayload {
+    readonly icons: Readonly<Record<string, IconDto | null>>;
+    readonly reset?: boolean;
+}
 
 export const WebviewMessageType = {
     ready: 'ready',
@@ -60,6 +71,7 @@ export const WebviewMessageType = {
     signIn: 'signIn',
     openInEditor: 'openInEditor',
     cancel: 'cancel',
+    icons: 'icons',
 } as const;
 export type WebviewMessageType = typeof WebviewMessageType[keyof typeof WebviewMessageType];
 
@@ -83,7 +95,10 @@ export type WebviewMessage =
     | { readonly type: typeof WebviewMessageType.manageSources }
     | { readonly type: typeof WebviewMessageType.signIn; readonly sourceId: string }
     | { readonly type: typeof WebviewMessageType.openInEditor }
-    | { readonly type: typeof WebviewMessageType.cancel; readonly operationId: string };
+    | { readonly type: typeof WebviewMessageType.cancel; readonly operationId: string }
+    | { readonly type: typeof WebviewMessageType.icons; readonly apps: readonly IconRequestDto[] };
+
+const MAX_ICON_REQUESTS = 200;
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
     return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined;
@@ -122,6 +137,19 @@ function isSearchRequest(value: unknown): boolean {
         && isCount(request.take);
 }
 
+function isIconRequests(value: unknown): boolean {
+    return Array.isArray(value)
+        && value.length <= MAX_ICON_REQUESTS
+        && value.every((entry) => {
+            const request = asRecord(entry);
+            return request !== undefined
+                && isString(request.appId)
+                && isGuid(request.appId)
+                && isString(request.publisher)
+                && request.publisher.length <= 200;
+        });
+}
+
 const PACKAGE_ACTION = (message: Record<string, unknown>): boolean => isString(message.key)
     && isString(message.packageId)
     && isString(message.version)
@@ -150,6 +178,7 @@ const GUARDS: { readonly [K in WebviewMessage['type']]: (message: Record<string,
     signIn: message => isString(message.sourceId),
     openInEditor: () => true,
     cancel: message => isString(message.operationId),
+    icons: message => isIconRequests(message.apps),
 };
 
 export function isWebviewMessage(value: unknown): value is WebviewMessage {

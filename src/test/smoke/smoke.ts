@@ -2,8 +2,11 @@ import { OriginKind, rangeFromMinimum } from '../../extension/core/model';
 import { resolve } from '../../extension/core/resolver';
 import { SearchIndex } from '../../extension/core/searchIndex';
 import { VersionBehaviour } from '../../extension/core/versionPolicy';
+import { AppSourceCatalog } from '../../extension/feeds/appSource';
 import { CatalogStore } from '../../extension/feeds/catalogStore';
-import { HttpClient } from '../../extension/feeds/http';
+import { HttpClient, describeError } from '../../extension/feeds/http';
+import { IconResolver } from '../../extension/feeds/iconResolver';
+import { loadMicrosoftLogo } from '../../extension/feeds/microsoftLogo';
 import { NuGetSource, SourceKind } from '../../extension/feeds/nugetSource';
 import { SourcePackageCatalog } from '../../extension/feeds/packageCatalog';
 import { readAppFile } from '../../extension/formats/appFile';
@@ -93,6 +96,30 @@ async function main(): Promise<void> {
         const content = readNupkg(bytes);
         const info = content.appBytes ? readAppFile(content.appBytes) : undefined;
         log(`Downloaded ${core.candidate.packageId} (${bytes.length} bytes) in ${Date.now() - started} ms: ${info?.manifest?.publisher}_${info?.manifest?.name}_${info?.manifest?.version}, ${info?.manifest?.dependencies.length} deps, source files: ${info?.hasSource}`);
+    }
+
+    await lookUpIcons(http, apps);
+}
+
+async function lookUpIcons(http: HttpClient, apps: NuGetSource): Promise<void> {
+    const started = Date.now();
+    const icons = new IconResolver({
+        catalog: new AppSourceCatalog(http),
+        storage: { read: () => Promise.resolve(undefined), write: () => Promise.resolve() },
+        microsoftLogo: () => loadMicrosoftLogo([apps]),
+        onError: (error) => {
+            log(`  icon lookup failed: ${describeError(error)}`);
+        },
+    });
+    const found = await icons.resolve([
+        { appId: '0ecdfda1-ed72-415c-b929-093b2e2e98ad', publisher: 'Continia Software' },
+        { appId: '4b915d7e-c02a-435f-85ab-649086c1e002', publisher: 'Continia Software' },
+        { appId: WellKnownApp.baseApplication, publisher: 'Microsoft' },
+        { appId: '00000000-0000-0000-0000-000000000001', publisher: 'No Such Publisher' },
+    ]);
+    log(`Icons in ${Date.now() - started} ms:`);
+    for (const [appId, icon] of found) {
+        log(`  ${appId}: ${icon ? `${icon.tile ? '[tile] ' : ''}${icon.url.slice(0, 100)}` : 'none'}`);
     }
 }
 
