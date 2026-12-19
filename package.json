@@ -14,7 +14,7 @@
     },
     "homepage": "https://github.com/Florian-Noever/al-package-manager",
     "qna": "https://github.com/Florian-Noever/al-package-manager/issues",
-    "version": "0.1.0",
+    "version": "1.0.1",
     "preview": true,
     "engines": {
         "vscode": "^1.134.0"

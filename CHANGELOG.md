@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (preview)
+## 1.0.1
 
 - Browse the Business Central NuGet feeds (Microsoft Symbols, AppSource Symbols) and your own feeds in one list, searched locally by name, publisher or app ID, with publisher, country and sort filters.
 - Installed, Missing and Updates tabs for the apps in the workspace, honouring `al.packageCachePath`, `al.symbolsCountryRegion`, `al.nugetFeeds` and AL's version rules.
