@@ -1,5 +1,6 @@
 import { compareVersionTexts } from '../../shared/alVersion';
 import { mapWithConcurrency } from '../../shared/concurrency';
+import { packagePatternMatcher } from '../../shared/patterns';
 import { firstNonEmpty } from '../../shared/text';
 import { parseNuspec } from '../formats/nuspec';
 import { HttpError, describeError, isNotFound, redactUrl } from './http';
@@ -13,6 +14,7 @@ export const SourceKind = {
     public: 'public',
     private: 'private',
     al: 'al',
+    alGo: 'alGo',
 } as const;
 export type SourceKind = typeof SourceKind[keyof typeof SourceKind];
 
@@ -36,6 +38,7 @@ export interface SourceDescriptor {
     readonly username?: string;
     readonly tenant?: string;
     readonly provider?: string;
+    readonly patterns?: readonly string[];
 }
 
 export interface SearchResultPackage {
@@ -97,6 +100,7 @@ export class NuGetSource {
     private index: Promise<ServiceIndex> | undefined;
     private trustedOrigins = new Set<string>();
     private readonly github: GitHubApi | undefined;
+    private readonly serves: (packageId: string) => boolean;
     private githubListing: { readonly at: number; readonly prerelease: boolean; readonly packages: Promise<SearchResultPackage[]> } | undefined;
 
     public constructor(descriptor: SourceDescriptor, http: HttpClient, authorizer?: Authorizer) {
@@ -108,6 +112,7 @@ export class NuGetSource {
         } catch {
             this.trustedOrigins = new Set();
         }
+        this.serves = packagePatternMatcher(descriptor.patterns);
         this.github = githubApiFor(descriptor.url);
         if (this.github) {
             this.trustedOrigins.add(new URL(this.github.base).origin);
@@ -127,6 +132,10 @@ export class NuGetSource {
     }
 
     public async search(query: string, options: SearchOptions = {}): Promise<SearchResultPackage[]> {
+        return (await this.searchAll(query, options)).filter(result => this.serves(result.id));
+    }
+
+    private async searchAll(query: string, options: SearchOptions): Promise<SearchResultPackage[]> {
         if (this.github) {
             return this.searchGitHub(this.github, query, options);
         }
@@ -151,7 +160,7 @@ export class NuGetSource {
         const all: SearchResultPackage[] = [];
         for (let first = 0; first < MAX_PAGES; first += concurrency) {
             const pages = Array.from({ length: concurrency }, (_, offset) => first + offset);
-            const results = await Promise.all(pages.map(page => this.search('', {
+            const results = await Promise.all(pages.map(page => this.searchAll('', {
                 skip: page * take,
                 take,
                 prerelease: options.prerelease ?? false,
@@ -167,10 +176,13 @@ export class NuGetSource {
                 break;
             }
         }
-        return all;
+        return all.filter(result => this.serves(result.id));
     }
 
     public async versions(packageId: string, signal?: AbortSignal): Promise<string[]> {
+        if (!this.serves(packageId)) {
+            return [];
+        }
         const index = await this.serviceIndex(signal);
         if (index.packageBaseUrl) {
             try {
@@ -192,6 +204,9 @@ export class NuGetSource {
     }
 
     public async registration(packageId: string, signal?: AbortSignal): Promise<RegistrationVersion[]> {
+        if (!this.serves(packageId)) {
+            return [];
+        }
         const index = await this.serviceIndex(signal);
         if (!index.registrationsUrl) {
             return [];
@@ -220,6 +235,9 @@ export class NuGetSource {
     }
 
     public async nuspec(packageId: string, version: string, signal?: AbortSignal): Promise<NuspecInfo | undefined> {
+        if (!this.serves(packageId)) {
+            return undefined;
+        }
         const index = await this.serviceIndex(signal);
         if (index.packageBaseUrl) {
             const id = packageId.toLowerCase();
@@ -243,6 +261,9 @@ export class NuGetSource {
     }
 
     public async download(packageId: string, version: string, options: { signal?: AbortSignal; onProgress?: (received: number, total: number | undefined) => void } = {}): Promise<Uint8Array> {
+        if (!this.serves(packageId)) {
+            throw new HttpError(404, this.descriptor.url, `${this.descriptor.name} is not trusted for ${packageId}`);
+        }
         const index = await this.serviceIndex(options.signal);
         let url: string | undefined;
         if (index.packageBaseUrl) {

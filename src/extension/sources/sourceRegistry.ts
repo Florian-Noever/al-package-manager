@@ -2,15 +2,16 @@ import * as vscode from 'vscode';
 
 import { stableId } from '../../shared/stableId';
 import { HttpClient } from '../feeds/http';
-import { NuGetSource, SourceKind } from '../feeds/nugetSource';
+import { AuthMethod, NuGetSource, SourceKind, githubApiFor } from '../feeds/nugetSource';
 import { DEFAULT_PUBLIC_FEEDS } from '../services/settings';
 
 import type { CredentialService } from '../auth/credentialService';
+import type { AlGoFeed } from '../core/alGo';
 import type { SourceDescriptor } from '../feeds/nugetSource';
 import type { AlSettings } from '../services/alSettings';
 import type { AlpmSettings } from '../services/settings';
 
-export function buildDescriptors(settings: AlpmSettings, al: AlSettings): SourceDescriptor[] {
+export function buildDescriptors(settings: AlpmSettings, al: AlSettings, alGoFeeds: readonly AlGoFeed[] = []): SourceDescriptor[] {
     const descriptors: SourceDescriptor[] = [];
     const seen = new Set<string>();
     const add = (descriptor: Omit<SourceDescriptor, 'id'>): void => {
@@ -34,6 +35,21 @@ export function buildDescriptors(settings: AlpmSettings, al: AlSettings): Source
             ...(feed.username ? { username: feed.username } : {}),
             ...(feed.tenant ? { tenant: feed.tenant } : {}),
             ...(feed.provider ? { provider: feed.provider } : {}),
+            ...(feed.patterns.length > 0 ? { patterns: feed.patterns } : {}),
+        });
+    }
+
+    for (const feed of settings.useAlGoFeeds ? alGoFeeds : []) {
+        const authentication = authenticationFor(feed);
+        add({
+            name: `${nameFromUrl(feed.url)} (AL-Go)`,
+            url: feed.url,
+            kind: SourceKind.alGo,
+            authentication,
+            browse: true,
+            restore: true,
+            fromWorkspace: true,
+            ...(feed.patterns.length > 0 ? { patterns: feed.patterns } : {}),
         });
     }
 
@@ -52,6 +68,7 @@ export function buildDescriptors(settings: AlpmSettings, al: AlSettings): Source
             browse: feed.browse,
             restore: feed.restore,
             fromWorkspace: feed.fromWorkspace,
+            ...(feed.patterns.length > 0 ? { patterns: feed.patterns } : {}),
         });
     }
     for (const url of alFeeds) {
@@ -84,8 +101,8 @@ export class SourceRegistry implements vscode.Disposable {
         this.changed.dispose();
     }
 
-    public reload(settings: AlpmSettings, al: AlSettings): void {
-        const descriptors = buildDescriptors(settings, al);
+    public reload(settings: AlpmSettings, al: AlSettings, alGoFeeds: readonly AlGoFeed[] = []): void {
+        const descriptors = buildDescriptors(settings, al, alGoFeeds);
         const previous = new Map(this.sources.map(source => [source.id, source]));
         this.sources = descriptors.map((descriptor) => {
             const existing = previous.get(descriptor.id);
@@ -116,6 +133,27 @@ export class SourceRegistry implements vscode.Disposable {
     public nameOf(id: string): string {
         return this.get(id)?.descriptor.name ?? id;
     }
+}
+
+const MICROSOFT_FEEDS_HOST = 'dynamicssmb2.pkgs.visualstudio.com';
+
+export function authenticationFor(feed: AlGoFeed): AuthMethod | undefined {
+    if (githubApiFor(feed.url)) {
+        return AuthMethod.github;
+    }
+    let host = '';
+    try {
+        host = new URL(feed.url).host.toLowerCase();
+    } catch {
+        return undefined;
+    }
+    if (host === MICROSOFT_FEEDS_HOST) {
+        return undefined;
+    }
+    if (host === 'pkgs.dev.azure.com' || host.endsWith('.pkgs.visualstudio.com')) {
+        return AuthMethod.microsoft;
+    }
+    return feed.authTokenSecret ? AuthMethod.basic : undefined;
 }
 
 function normalizeUrl(url: string): string {

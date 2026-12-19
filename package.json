@@ -247,6 +247,13 @@
                                 "type": "boolean",
                                 "default": true,
                                 "description": "Use the source when downloading dependencies."
+                            },
+                            "patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "markdownDescription": "Package IDs this source may serve, such as `Contoso.*`. `*` and `?` are wildcards. Empty: any package."
                             }
                         },
                         "additionalProperties": false
@@ -338,12 +345,26 @@
                                 "type": "boolean",
                                 "default": true,
                                 "description": "Use the source when downloading dependencies."
+                            },
+                            "patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "markdownDescription": "Package IDs this source may serve, such as `Contoso.*`. `*` and `?` are wildcards. Empty: any package."
                             }
                         },
                         "additionalProperties": false
                     },
                     "default": [],
                     "markdownDescription": "Package sources that need sign-in. Credentials are never stored in settings: passwords and tokens go to VS Code's secret storage, and Microsoft or GitHub sign-in reuses the accounts signed in to VS Code.",
+                    "scope": "window"
+                },
+                "alpm.feeds.useAlGoFeeds": {
+                    "type": "boolean",
+                    "order": 4,
+                    "default": true,
+                    "markdownDescription": "Also use the `trustedNuGetFeeds` of the AL-Go settings in the workspace (`.github/AL-Go-Settings.json` and `.AL-Go/settings.json`), with their `patterns`. GitHub feeds sign in with your GitHub account, Azure DevOps feeds with your Microsoft account, others with a user name and token. Ignored in Restricted Mode.",
                     "scope": "window"
                 },
                 "alpm.feeds.useAlNugetFeeds": {

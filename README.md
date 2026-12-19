@@ -63,9 +63,10 @@ Install and Download work on the selected app. With the default, that is the app
 
 | Setting | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `alpm.feeds.public` | `array` | Microsoft's three feeds | Sources that need no sign-in. Each has `name`, `url` and optional `enabled`, `browse` and `restore` |
+| `alpm.feeds.public` | `array` | Microsoft's three feeds | Sources that need no sign-in. Each has `name`, `url` and optional `enabled`, `browse`, `restore` and `patterns` (the package IDs the source may serve, such as `Contoso.*`) |
 | `alpm.feeds.private` | `array` | `[]` | Sources that need sign-in. Each also has `authentication` (`basic`, `browser`, `microsoft` or `github`) and optional `username`, `tenant` and `provider` |
 | `alpm.feeds.useAlNugetFeeds` | `boolean` | `true` | Also use `al.nugetFeeds`, and honour `al.useOnlyCustomFeeds` |
+| `alpm.feeds.useAlGoFeeds` | `boolean` | `true` | Also use the `trustedNuGetFeeds` of the workspace's AL-Go settings, with their `patterns` |
 | `alpm.appJson.searchDepth` | `integer` | `2` | How deep to look for `app.json`: `0` is the workspace folder itself, `1` also its direct subfolders, `2` theirs too. Apps an AL-Go project lists in `.AL-Go/settings.json` are found at any depth |
 | `alpm.appJson.exclude` | `array` | `.git`, `node_modules`, … | Folder names skipped while looking |
 | `alpm.appJson.codeLens` | `boolean` | `true` | Show the status of each dependency above it in `app.json` |
@@ -104,6 +105,10 @@ A private source in the workspace settings receives credentials only after you a
   { "name": "ProGet", "url": "https://proget.example.com/nuget/bc/v3/index.json", "authentication": "basic", "username": "reader" }
 ]
 ```
+
+**AL-Go feeds.** The `trustedNuGetFeeds` in `.github/AL-Go-Settings.json` and in the projects' `.AL-Go/settings.json` become sources too, so the feeds your pipelines use need no setup. GitHub feeds sign in with your GitHub account in VS Code, Azure DevOps feeds with your Microsoft account, and feeds with an `authTokenSecret` elsewhere ask for a user name and token. Like any workspace-defined source, they receive credentials only after you allow it.
+
+**Patterns.** A source with `patterns` only serves the package IDs that match them, as in AL-Go. This keeps a package from being taken from a feed it doesn't belong to, for example a look-alike of your own app on another feed.
 
 ### Signing in
 

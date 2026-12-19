@@ -10,6 +10,7 @@ import { Provenance } from './operations/provenance';
 import { affectsAlSettings, readAlSettings } from './services/alSettings';
 import { Logger } from './services/logger';
 import { RestoreOnOpen, SETTINGS_SECTION, affectsSettings, readSettings } from './services/settings';
+import { ALGO_SETTINGS_GLOB, readAlGoFeeds } from './sources/alGoFeeds';
 import { addSource, resetSources } from './sources/sourceCommands';
 import { SourceRegistry } from './sources/sourceRegistry';
 import { AppJsonLensProvider, LensCommand } from './ui/appJsonLensProvider';
@@ -19,6 +20,8 @@ import { ViewHub } from './ui/viewHub';
 import { MissingStatusBar, ManagerPanel, PANEL_VIEW_TYPE, SIDEBAR_VIEW_ID, SidebarProvider } from './ui/views';
 import { ActiveAppTracker } from './workspace/activeAppTracker';
 import { WorkspaceModel } from './workspace/workspaceModel';
+
+import type { AlGoFeed } from './core/alGo';
 
 const DISPLAY_NAME = 'AL Package Manager';
 
@@ -37,7 +40,18 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
     const userAgent = `al-package-manager/${version} (VS Code ${vscode.version})`;
     const credentials = new CredentialService(context, () => readSettings().credentialProviderPath);
     const registry = new SourceRegistry(credentials, userAgent);
-    registry.reload(readSettings(), readAlSettings());
+    let alGoFeeds: readonly AlGoFeed[] = [];
+    const reloadSources = (): void => registry.reload(readSettings(), readAlSettings(), alGoFeeds);
+    const refreshAlGoFeeds = async (): Promise<void> => {
+        const next = readSettings().useAlGoFeeds ? await readAlGoFeeds() : [];
+        if (JSON.stringify(next) !== JSON.stringify(alGoFeeds)) {
+            alGoFeeds = next;
+            reloadSources();
+        }
+    };
+    reloadSources();
+    void refreshAlGoFeeds();
+    const alGoSettingsWatcher = vscode.workspace.createFileSystemWatcher(ALGO_SETTINGS_GLOB);
     const catalogs = new CatalogService(context.globalStorageUri, registry, () => {
         const settings = readSettings();
         return { maxAgeHours: settings.catalogMaxAgeHours, prerelease: settings.includePrerelease };
@@ -64,6 +78,11 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
         runner,
         controller,
         statusBar,
+        alGoSettingsWatcher,
+        alGoSettingsWatcher.onDidCreate(() => refreshAlGoFeeds()),
+        alGoSettingsWatcher.onDidChange(() => refreshAlGoFeeds()),
+        alGoSettingsWatcher.onDidDelete(() => refreshAlGoFeeds()),
+        vscode.workspace.onDidGrantWorkspaceTrust(() => refreshAlGoFeeds()),
         { dispose: () => void store.flush() },
         controller.onDidChangeMissing(count => statusBar.update(count)),
         lenses,
@@ -93,7 +112,8 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
                 controller.resetIcons();
             }
             if (event.affectsConfiguration(`${SETTINGS_SECTION}.feeds`) || affectsAlSettings(event)) {
-                registry.reload(readSettings(), readAlSettings());
+                reloadSources();
+                void refreshAlGoFeeds();
             } else if (affectsSettings(event)) {
                 controller.schedulePush();
             }

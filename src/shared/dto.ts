@@ -25,7 +25,7 @@ export interface SourceDto {
     readonly id: string;
     readonly name: string;
     readonly url: string;
-    readonly kind: 'public' | 'private' | 'al';
+    readonly kind: 'public' | 'private' | 'al' | 'alGo';
     readonly authentication: string | undefined;
     readonly browse: boolean;
     readonly restore: boolean;

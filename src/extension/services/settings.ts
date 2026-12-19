@@ -12,6 +12,7 @@ export interface FeedSetting {
     readonly browse: boolean;
     readonly restore: boolean;
     readonly fromWorkspace: boolean;
+    readonly patterns: readonly string[];
 }
 
 export interface PrivateFeedSetting extends FeedSetting {
@@ -38,6 +39,7 @@ export interface AlpmSettings {
     readonly publicFeeds: readonly FeedSetting[];
     readonly privateFeeds: readonly PrivateFeedSetting[];
     readonly useAlNugetFeeds: boolean;
+    readonly useAlGoFeeds: boolean;
     readonly searchDepth: number;
     readonly exclude: readonly string[];
     readonly appJsonCodeLens: boolean;
@@ -58,7 +60,7 @@ export interface AlpmSettings {
     readonly credentialProviderPath: string;
 }
 
-export const DEFAULT_PUBLIC_FEEDS: readonly Omit<FeedSetting, 'fromWorkspace'>[] = [
+export const DEFAULT_PUBLIC_FEEDS: readonly Omit<FeedSetting, 'fromWorkspace' | 'patterns'>[] = [
     {
         name: 'Microsoft Symbols',
         url: 'https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSSymbols/nuget/v3/index.json',
@@ -90,6 +92,7 @@ export function readSettings(scope?: vscode.ConfigurationScope): AlpmSettings {
         publicFeeds: readFeeds(configuration.get('feeds.public'), publicFromWorkspace),
         privateFeeds: readPrivateFeeds(configuration.get('feeds.private'), privateFromWorkspace),
         useAlNugetFeeds: readBoolean(configuration, 'feeds.useAlNugetFeeds', true),
+        useAlGoFeeds: readBoolean(configuration, 'feeds.useAlGoFeeds', true),
         searchDepth: readInteger(configuration, 'appJson.searchDepth', 2, 0, 10),
         exclude: readStrings(configuration.get('appJson.exclude'), ['.git', 'node_modules', '.alpackages', '.snapshots', '.vscode']),
         appJsonCodeLens: readBoolean(configuration, 'appJson.codeLens', true),
@@ -158,6 +161,7 @@ function toFeed(record: Record<string, unknown> | undefined, fromWorkspace: bool
         browse: record.browse !== false,
         restore: record.restore !== false,
         fromWorkspace,
+        patterns: readStrings(record.patterns, []).map(pattern => pattern.trim()),
     };
 }
 

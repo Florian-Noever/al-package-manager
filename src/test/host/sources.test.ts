@@ -52,6 +52,33 @@ describe('buildDescriptors', () => {
         expect(new Set(descriptors.map(each => each.id)).size).toBe(3);
     });
 
+    it('adds AL-Go feeds after the private ones, as workspace sources with a guessed sign-in', () => {
+        setConfiguration({
+            'alpm.feeds.public': [{ name: 'Microsoft Symbols', url: MS, patterns: ['Microsoft.*', ''] }],
+            'alpm.feeds.private': [{ name: 'Mine', url: 'https://nuget.pkg.github.com/contoso/index.json', authentication: 'basic' }],
+        });
+        const descriptors = buildDescriptors(readSettings(), NO_AL, [
+            { url: 'https://nuget.pkg.github.com/contoso/index.json', patterns: [], authTokenSecret: undefined },
+            { url: 'https://pkgs.dev.azure.com/contoso/_packaging/bc/nuget/v3/index.json', patterns: ['Contoso.*'], authTokenSecret: 'NuGetContext' },
+            { url: 'https://proget.example.com/nuget/bc/v3/index.json', patterns: [], authTokenSecret: 'ProGet' },
+            { url: 'https://public.example.com/v3/index.json', patterns: [], authTokenSecret: undefined },
+        ]);
+        expect(descriptors.map(each => [each.name, each.kind, each.authentication, each.fromWorkspace])).toEqual([
+            ['Mine', 'private', 'basic', false],
+            ['bc (AL-Go)', 'alGo', 'microsoft', true],
+            ['proget.example.com (AL-Go)', 'alGo', 'basic', true],
+            ['public.example.com (AL-Go)', 'alGo', undefined, true],
+            ['Microsoft Symbols', 'public', undefined, false],
+        ]);
+        expect(descriptors[1]?.patterns).toEqual(['Contoso.*']);
+        expect(descriptors[4]?.patterns).toEqual(['Microsoft.*']);
+    });
+
+    it('leaves AL-Go feeds out when alpm.feeds.useAlGoFeeds is off', () => {
+        setConfiguration({ 'alpm.feeds.public': [], 'alpm.feeds.useAlGoFeeds': false });
+        expect(buildDescriptors(readSettings(), NO_AL, [{ url: 'https://public.example.com/v3/index.json', patterns: [], authTokenSecret: undefined }])).toEqual([]);
+    });
+
     it('honours al.useOnlyCustomFeeds by skipping the Microsoft defaults', () => {
         setConfiguration({ 'alpm.feeds.public': [{ name: 'Microsoft Symbols', url: MS }] });
         const descriptors = buildDescriptors(readSettings(), { ...NO_AL, nugetFeeds: ['https://feed.example.com/v3/index.json'], useOnlyCustomFeeds: true });
