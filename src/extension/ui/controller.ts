@@ -6,6 +6,7 @@ import { Tab } from '../../shared/dto';
 import { ExtensionMessageType } from '../../shared/messages';
 import { PackageKind, fullAppIdFor, normalizeAppId, parsePackageId } from '../../shared/packageId';
 import { atLeast, formatRange } from '../../shared/versionRange';
+import { businessCentralLabel, fitsTarget, requiredApplication, requirementLabel, targetFor } from '../core/compatibility';
 import { chooseVariant } from '../core/resolver';
 import { ALL_COUNTRIES, KindFilter, SearchIndex, SearchSort, displayVariant } from '../core/searchIndex';
 import { DependencyVersionSetting, VersionBehaviour, behaviourFor, selectVersion } from '../core/versionPolicy';
@@ -18,6 +19,7 @@ import { readSettings } from '../services/settings';
 import { installedByApp, referencesByApp, toAppDto, toInstalledRows, toManifestDto, toMissingRows, toPackageRow } from './mapping';
 
 import type { OperationRunner } from './operationRunner';
+import type { AlVersion } from '../../shared/alVersion';
 import type { ViewHandle, ViewHub } from './viewHub';
 import type {
     DetailsDto,
@@ -33,7 +35,8 @@ import type {
 import type { NavigatePayload, WebviewMessage } from '../../shared/messages';
 import type { CredentialService } from '../auth/credentialService';
 import type { CatalogService } from '../catalog/catalogService';
-import type { CandidatePackage, CandidateVersion } from '../core/resolver';
+import type { BusinessCentralTarget } from '../core/compatibility';
+import type { CandidatePackage, CandidateVersion, PackageDependencyInfo } from '../core/resolver';
 import type { IconResolver } from '../feeds/iconResolver';
 import type { IndexedPackage, PackageVariant, SearchHit } from '../core/searchIndex';
 import type { SourcePackageCatalog } from '../feeds/packageCatalog';
@@ -509,6 +512,7 @@ export class ManagerController implements vscode.Disposable {
             })),
             versions: undefined,
             selectedVersion: versionText,
+            target: undefined,
             dependencies: undefined,
             published: undefined,
             installed: installedFiles.map(file => ({
@@ -530,30 +534,46 @@ export class ManagerController implements vscode.Disposable {
             return;
         }
         const candidate: CandidatePackage = { packageId: variant.packageId, parsed: parsePackageId(variant.packageId), sourceIds: variant.sourceIds };
+        const target = this.compatibilityTarget(apps);
         let versions: readonly CandidateVersion[];
+        let requirements: ReadonlyMap<string, readonly PackageDependencyInfo[]>;
         try {
-            versions = await this.catalog.versions(candidate);
+            [versions, requirements] = await Promise.all([this.catalog.versions(candidate), this.versionRequirements(candidate, target)]);
         } catch (error: unknown) {
             this.postDetails(view, { ...base, versions: [], error: describeError(error) });
             return;
         }
+        const requiredBy = (version: CandidateVersion) => requiredApplication(candidate.packageId, version, requirements.get(formatVersion(version)));
+        const fits = (version: CandidateVersion): boolean => fitsTarget(requiredBy(version), target);
         const stable = versions.filter(version => version.prerelease === '');
         const latest = stable.at(-1) ?? versions.at(-1);
+        const newestFitting = stable.filter(fits).at(-1);
         const installedVersion = installedFiles.map(file => file.versionText).sort(compareVersionTexts).at(-1);
         const referencedVersion = references.map(reference => reference.version).sort(compareVersionTexts).at(-1);
-        const selected = (versionText ? versions.find(version => compareVersionTexts(version.text, versionText) === 0) : undefined) ?? latest;
-        const versionDtos: VersionDto[] = [...versions].reverse().map(version => ({
-            version: formatVersion(version),
-            text: version.text,
-            sources: version.sourceIds.map(id => this.deps.registry.nameOf(id)),
-            tags: [
-                ...(version === latest ? ['latest'] : []),
-                ...(installedVersion && compareVersionTexts(version.text, installedVersion) === 0 ? ['installed'] : []),
-                ...(referencedVersion && compareVersionTexts(version.text, referencedVersion) === 0 ? ['in app.json'] : []),
-                ...(version.prerelease !== '' ? ['prerelease'] : []),
-            ],
-        }));
-        let details: DetailsDto = { ...base, versions: versionDtos, selectedVersion: selected?.text };
+        const selected = (versionText ? versions.find(version => compareVersionTexts(version.text, versionText) === 0) : undefined) ?? newestFitting ?? latest;
+        const versionDtos: VersionDto[] = [...versions].reverse().map((version) => {
+            const required = requiredBy(version);
+            const requires = target && required && !fitsTarget(required, target) ? `BC ${requirementLabel(required, target)}` : undefined;
+            return {
+                version: formatVersion(version),
+                text: version.text,
+                sources: version.sourceIds.map(id => this.deps.registry.nameOf(id)),
+                requires,
+                tags: [
+                    ...(version === latest ? ['latest'] : []),
+                    ...(installedVersion && compareVersionTexts(version.text, installedVersion) === 0 ? ['installed'] : []),
+                    ...(referencedVersion && compareVersionTexts(version.text, referencedVersion) === 0 ? ['in app.json'] : []),
+                    ...(version.prerelease !== '' ? ['prerelease'] : []),
+                    ...(requires ? [`needs ${requires}`] : []),
+                ],
+            };
+        });
+        let details: DetailsDto = {
+            ...base,
+            versions: versionDtos,
+            selectedVersion: selected?.text,
+            target: target ? { apps: target.apps, businessCentral: businessCentralLabel(target.application, target.enforceMinor) } : undefined,
+        };
         this.postDetails(view, details);
         if (!selected) {
             return;
@@ -640,11 +660,65 @@ export class ManagerController implements vscode.Disposable {
         if (!targets || targets.length === 0) {
             return;
         }
+        const version = await this.compatibleChoice(verb, packageId, versionText, targets);
+        if (!version) {
+            return;
+        }
         const operationOptions = toOperationOptions(options);
         const summary = install
-            ? await this.deps.operations.install(packageId, versionText, targets, operationOptions)
-            : await this.deps.operations.download(packageId, versionText, targets, operationOptions);
+            ? await this.deps.operations.install(packageId, version, targets, operationOptions)
+            : await this.deps.operations.download(packageId, version, targets, operationOptions);
         await this.finish(summary, verb);
+    }
+
+    private compatibilityTarget(apps: readonly WorkspaceApp[]): BusinessCentralTarget | undefined {
+        const targets = apps.flatMap(app => (app.appJson ? [{ name: app.appJson.name, application: app.appJson.application, platform: app.appJson.platform }] : []));
+        return targetFor(targets, readAlSettings().enforceMinorVersion);
+    }
+
+    private versionRequirements(candidate: CandidatePackage, target: BusinessCentralTarget | undefined): Promise<ReadonlyMap<string, readonly PackageDependencyInfo[]>> {
+        if (!target || candidate.parsed.publisher.toLowerCase() === 'microsoft') {
+            return Promise.resolve(new Map());
+        }
+        return this.catalog.dependenciesByVersion(candidate).catch(() => new Map());
+    }
+
+    private async compatibleChoice(verb: string, packageId: string, versionText: string, targets: readonly WorkspaceApp[]): Promise<string | undefined> {
+        const target = this.compatibilityTarget(targets);
+        const parsed = parsePackageId(packageId);
+        const chosen = parseVersion(versionText);
+        if (!target || !parsed.appId || !chosen) {
+            return versionText;
+        }
+        const candidate = (await this.catalog.candidates(parsed.appId).catch(() => [])).find(each => each.packageId.toLowerCase() === packageId.toLowerCase());
+        if (!candidate) {
+            return versionText;
+        }
+        const [versions, requirements] = await Promise.all([this.catalog.versions(candidate).catch(() => []), this.versionRequirements(candidate, target)]);
+        const requiredBy = (version: AlVersion) => requiredApplication(packageId, version, requirements.get(formatVersion(version)));
+        const required = requiredBy(chosen);
+        if (!required || fitsTarget(required, target)) {
+            return versionText;
+        }
+        const alternative = versions.filter(version => version.prerelease === '' && fitsTarget(requiredBy(version), target)).at(-1);
+        const name = this.findItem(parsed.appId)?.title ?? parsed.name;
+        const appList = target.apps.join(', ');
+        const needs = requirementLabel(required, target);
+        const useAlternative = alternative ? `Use ${alternative.text}` : undefined;
+        const anyway = `${verb} Anyway`;
+        const choice = await vscode.window.showWarningMessage(
+            `${name} ${versionText} needs Business Central ${needs}, but ${appList} ${target.apps.length === 1 ? 'targets' : 'target'} Business Central ${businessCentralLabel(target.application, target.enforceMinor)}.`,
+            {
+                modal: true,
+                detail: `Its dependencies would put Business Central ${needs} symbols into the package cache.${alternative ? ` ${alternative.text} is the newest version for your Business Central version.` : ''}`,
+            },
+            ...(useAlternative ? [useAlternative] : []),
+            anyway,
+        );
+        if (choice === anyway) {
+            return versionText;
+        }
+        return choice !== undefined && alternative ? alternative.text : undefined;
     }
 
     private async targetsFor(verb: string): Promise<WorkspaceApp[] | undefined> {

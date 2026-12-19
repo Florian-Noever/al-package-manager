@@ -116,6 +116,8 @@ A private source in the workspace settings receives credentials only after you a
 
 A dependency version in `app.json` is a minimum. Like AL, ALPM first takes an exact match, otherwise the newest version with the same major version, or with the same major and minor version when `al.globalSourcesEnforceMinorVersion` is on. When several apps need the same app, the highest minimum wins. Microsoft's apps stay on the version of the chosen Application, so the Microsoft packages in the cache come from one build.
 
+The details pane knows which Business Central version each package version needs, from the feed's dependency information. Versions that need a newer Business Central than the target app's `application` (the same major version, or the same major and minor version when `al.globalSourcesEnforceMinorVersion` is on) are marked, the newest version that fits is preselected, and installing a version that doesn't fit asks first, because its dependencies would bring newer Microsoft symbols into the package cache.
+
 ---
 
 ## 📦 Installing

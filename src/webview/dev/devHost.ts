@@ -148,8 +148,10 @@ function details(key: string, version: string | undefined): DetailsDto {
             text,
             sources: ['AppSource Symbols'],
             tags: [...(index === 0 ? ['latest'] : []), ...(text === '27.4.0.442535' ? ['installed'] : []), ...(text === '27.0.0.1' ? ['in app.json'] : [])],
+            requires: undefined,
         })),
         selectedVersion: selected,
+        target: { apps: ['Sales Extension'], businessCentral: '29' },
         dependencies: [
             { packageId: 'Microsoft.Application.symbols', key: 'c1335042-3002-4257-bf8a-75c898ccb1b8', name: 'Application', range: '≥ 29.0.0.0' },
             { packageId: 'Microsoft.Platform.symbols', key: '8874ed3a-0643-4247-9ced-7a7002f7135d', name: 'Platform', range: '≥ 29.0.0.0' },

@@ -16,6 +16,7 @@ export class SourcePackageCatalog implements ResolverCatalog {
     private readonly sources: ReadonlyMap<string, NuGetSource>;
     private readonly candidateCache = new Map<string, Promise<CandidatePackage[]>>();
     private readonly versionCache = new Map<string, Promise<CandidateVersion[]>>();
+    private readonly dependencyCache = new Map<string, Promise<Map<string, PackageDependencyInfo[]>>>();
     private readonly onProblem: (problem: SourceProblem) => void;
 
     public constructor(sources: readonly NuGetSource[], onProblem: (problem: SourceProblem) => void = () => undefined) {
@@ -68,6 +69,17 @@ export class SourcePackageCatalog implements ResolverCatalog {
             }
         }
         return [];
+    }
+
+    public dependenciesByVersion(candidate: CandidatePackage, signal?: AbortSignal): Promise<ReadonlyMap<string, readonly PackageDependencyInfo[]>> {
+        const key = candidate.packageId.toLowerCase();
+        let cached = this.dependencyCache.get(key);
+        if (!cached) {
+            cached = this.loadDependencies(candidate, signal);
+            this.dependencyCache.set(key, cached);
+            cached.catch(() => this.dependencyCache.delete(key));
+        }
+        return cached;
     }
 
     public async download(
@@ -159,6 +171,32 @@ export class SourcePackageCatalog implements ResolverCatalog {
                 return version ? [{ ...version, text: each.text, sourceIds: each.sourceIds }] : [];
             })
             .sort(compareVersions);
+    }
+
+    private async loadDependencies(candidate: CandidatePackage, signal?: AbortSignal): Promise<Map<string, PackageDependencyInfo[]>> {
+        for (const sourceId of candidate.sourceIds) {
+            const source = this.sources.get(sourceId);
+            if (!source) {
+                continue;
+            }
+            try {
+                const registration = await source.registration(candidate.packageId, signal);
+                if (registration.length > 0) {
+                    return new Map(registration.flatMap((entry) => {
+                        const version = parseVersion(entry.version);
+                        return version
+                            ? [[formatVersion(version), entry.dependencies.map(dependency => ({ packageId: dependency.id, range: parseRange(dependency.range) ?? ANY_VERSION }))]]
+                            : [];
+                    }));
+                }
+            } catch (error: unknown) {
+                if (signal?.aborted) {
+                    throw error;
+                }
+                this.report(sourceId, error);
+            }
+        }
+        return new Map();
     }
 
     private report(sourceId: string, error: unknown): void {

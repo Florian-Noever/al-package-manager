@@ -59,6 +59,10 @@
                         </optgroup>
                     </select>
                 </div>
+                <div v-if="selectedVersion?.requires && details.target" class="notice warn">
+                    <SvgIcon :icon="Icon.warning" />
+                    <span>Needs {{ selectedVersion.requires }}, but {{ details.target.apps.join(', ') }} {{ details.target.apps.length === 1 ? 'targets' : 'target' }} BC {{ details.target.businessCentral }}.</span>
+                </div>
                 <div class="buttons">
                     <button type="button" class="btn" :disabled="!canAct" title="Download into the package cache and add it to app.json" @click="install">
                         <SvgIcon :icon="Icon.add" />Install
@@ -191,6 +195,7 @@ const versionGroups = computed(() => {
 });
 
 const canAct = computed(() => !store.busy.value && Boolean(details.value?.selectedVersion) && Boolean(details.value?.packageId));
+const selectedVersion = computed(() => details.value?.versions?.find(version => version.text === details.value?.selectedVersion));
 
 function onVariant(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
@@ -308,6 +313,10 @@ h3 {
 
 .notice.bad {
     color: var(--bad);
+}
+
+.notice.warn {
+    color: var(--warn);
 }
 
 .options summary {

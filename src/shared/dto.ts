@@ -120,6 +120,12 @@ export interface VersionDto {
     readonly text: string;
     readonly sources: readonly string[];
     readonly tags: readonly string[];
+    readonly requires: string | undefined;
+}
+
+export interface TargetDto {
+    readonly apps: readonly string[];
+    readonly businessCentral: string;
 }
 
 export interface VariantDto {
@@ -181,6 +187,7 @@ export interface DetailsDto {
     readonly variants: readonly VariantDto[];
     readonly versions: readonly VersionDto[] | undefined;
     readonly selectedVersion: string | undefined;
+    readonly target: TargetDto | undefined;
     readonly dependencies: readonly DependencyDto[] | undefined;
     readonly published: string | undefined;
     readonly installed: readonly InstalledReferenceDto[];

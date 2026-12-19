@@ -103,6 +103,29 @@ describe('the webview store', () => {
         stop();
     });
 
+    it('warns when the selected version needs a newer Business Central than the target app', async () => {
+        const { store, wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        store.select('core');
+        const base = details('core');
+        deliver({
+            type: ExtensionMessageType.details,
+            payload: {
+                ...base,
+                target: { apps: ['Sales Extension'], businessCentral: '27' },
+                versions: base.versions?.map(version => (version.text.startsWith('29.') ? { ...version, requires: 'BC 29', tags: [...version.tags, 'needs BC 29'] } : version)),
+                selectedVersion: '27.4.0.442535',
+            },
+        });
+        await flushPromises();
+        expect(wrapper.find('.notice.warn').exists()).toBe(false);
+        expect(wrapper.find('#version').text()).toContain('needs BC 29');
+        deliver({ type: ExtensionMessageType.details, payload: { ...store.details.value ?? base, selectedVersion: '29.2.0.290884' } });
+        await flushPromises();
+        expect(wrapper.find('.notice.warn').text()).toBe('Needs BC 29, but Sales Extension targets BC 27.');
+        stop();
+    });
+
     it('asks the host for the icons of the rows on screen and shows them', async () => {
         vi.useFakeTimers();
         const { wrapper, stop } = mountApp();

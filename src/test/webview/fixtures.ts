@@ -47,10 +47,11 @@ export function details(key: string): DetailsDto {
         packageId: 'ContiniaSoftware.ContiniaCore.symbols.4b915d7e-c02a-435f-85ab-649086c1e002',
         variants: [],
         versions: [
-            { version: '29.2.0.290884', text: '29.2.0.290884', sources: ['AppSource Symbols'], tags: ['latest'] },
-            { version: '27.4.0.442535', text: '27.4.0.442535', sources: ['AppSource Symbols'], tags: [] },
+            { version: '29.2.0.290884', text: '29.2.0.290884', sources: ['AppSource Symbols'], tags: ['latest'], requires: undefined },
+            { version: '27.4.0.442535', text: '27.4.0.442535', sources: ['AppSource Symbols'], tags: [], requires: undefined },
         ],
         selectedVersion: '29.2.0.290884',
+        target: undefined,
         dependencies: [],
         published: undefined,
         installed: [],

@@ -8,3 +8,4 @@
 - Restore missing dependencies from the Missing tab, the status bar or when a workspace opens.
 - Private feeds with a password or token, the Microsoft or GitHub account in VS Code, or the Azure Artifacts Credential Provider.
 - Package icons from the AppSource store, with the publisher's icon and, for Microsoft's apps, the Business Central logo as fallbacks. `alpm.icons.enabled` turns the lookups off.
+- The details pane marks versions that need a newer Business Central than your app, preselects the newest one that fits, and asks before installing one that doesn't.
