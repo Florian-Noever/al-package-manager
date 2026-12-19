@@ -56,7 +56,7 @@
         "LICENSE",
         "README.md",
         "CHANGELOG.md",
-        "assets/activitybar.svg",
+        "assets/package_2.svg",
         "assets/icon-x512.png",
         "assets/icon-x48.png",
         "media/webview.html",
@@ -70,7 +70,7 @@
                 {
                     "id": "alpm",
                     "title": "AL Package Manager",
-                    "icon": "assets/activitybar.svg"
+                    "icon": "assets/package_2.svg"
                 }
             ]
         },
@@ -80,7 +80,7 @@
                     "id": "alpm.manager",
                     "name": "Packages",
                     "type": "webview",
-                    "icon": "assets/activitybar.svg"
+                    "icon": "assets/package_2.svg"
                 }
             ]
         },

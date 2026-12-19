@@ -1,18 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0F8A8F"/>
-      <stop offset="1" stop-color="#173F6B"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="104" fill="url(#bg)"/>
-  <path d="M110 170 256 250v170L110 340z" fill="#ffffff" fill-opacity="0.14"/>
-  <path d="M402 170 256 250v170l146-80z" fill="#ffffff" fill-opacity="0.26"/>
-  <path d="M256 90 402 170 256 250 110 170z" fill="#ffffff" fill-opacity="0.06"/>
-  <g fill="none" stroke="#ffffff" stroke-width="20" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M256 90 402 170v170L256 420 110 340V170z"/>
-    <path d="M110 170 256 250l146-80M256 250v170"/>
-    <path d="M183 130 329 210v62"/>
-  </g>
-  <text x="183" y="352" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-weight="700" font-size="74" fill="#ffffff" text-anchor="middle" transform="rotate(28 183 330)">AL</text>
+<svg width="512" height="512" fill="none" version="1.1" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="a" x1="74.981" x2="437.02" y1="74.981" y2="437.02" gradientTransform="translate(-2e-5 1.0518e-5)" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#9efae2" offset="0"/>
+   <stop stop-color="#44e1b5" offset="1"/>
+  </linearGradient>
+ </defs>
+ <circle cx="256" cy="256" r="256" fill="url(#a)" style="paint-order:stroke fill markers"/>
+ <path transform="matrix(16.282 0 0 16.282 60.615 65.011)" d="m18 22 3-3-0.7-0.7-1.8 1.8v-4.1h-1v4.1l-1.8-1.8-0.7 0.7zm-6-18-5.92 3.43 5.92 3.42 5.93-3.42zm-9 11.98v-7.96q0-0.55 0.26-1t0.74-0.72l7-4.03q0.25-0.13 0.49-0.2t0.51-0.07q0.28 0 0.53 0.07t0.47 0.2l7 4.03q0.48 0.27 0.74 0.72t0.26 1v3.98q-0.45 0-1 0t-1 0v-2.9l-7.02 4.05-6.98-4.05v6.85l6 3.48q0 0.52 0 1.15t0 1.15l-7-4.03q-0.47-0.27-0.74-0.72-0.26-0.46-0.26-1zm11.46 6.56q-1.46-1.46-1.46-3.54t1.46-3.54 3.54-1.46 3.54 1.46 1.46 3.54-1.46 3.54-3.54 1.46q-2.07 0-3.54-1.46z" fill="#017364"/>
 </svg>
