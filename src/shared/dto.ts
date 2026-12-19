@@ -3,6 +3,7 @@ export const Tab = {
     installed: 'installed',
     missing: 'missing',
     updates: 'updates',
+    consolidate: 'consolidate',
 } as const;
 export type Tab = typeof Tab[keyof typeof Tab];
 
@@ -63,7 +64,7 @@ export interface HostStateDto {
     readonly apps: readonly AppDto[];
     readonly targetAppKey: string;
     readonly activeAppKey: string | undefined;
-    readonly counts: { readonly installed: number; readonly missing: number; readonly updates: number };
+    readonly counts: { readonly installed: number; readonly missing: number; readonly updates: number; readonly consolidate: number };
     readonly countries: readonly string[];
     readonly country: string;
     readonly includePrerelease: boolean;
@@ -315,4 +316,14 @@ export interface SourceTestDto {
     readonly sourceId: string;
     readonly state: SourceTestState;
     readonly message: string;
+}
+
+export interface ConsolidateRowDto {
+    readonly key: string;
+    readonly kind: 'application' | 'platform' | 'dependency';
+    readonly appId: string | undefined;
+    readonly name: string;
+    readonly publisher: string;
+    readonly references: readonly { readonly appKey: string; readonly appName: string; readonly version: string }[];
+    readonly versions: readonly string[];
 }

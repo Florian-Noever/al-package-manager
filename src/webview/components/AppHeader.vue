@@ -60,6 +60,9 @@ const tabs = computed(() => [
     { id: Tab.installed, label: 'Installed', count: host.value?.counts.installed },
     { id: Tab.missing, label: 'Missing', count: host.value?.counts.missing },
     { id: Tab.updates, label: 'Updates', count: host.value?.counts.updates },
+    ...((host.value?.apps.length ?? 0) > 1 || (host.value?.counts.consolidate ?? 0) > 0
+        ? [{ id: Tab.consolidate, label: 'Consolidate', count: host.value?.counts.consolidate }]
+        : []),
 ]);
 
 const autoLabel = computed(() => {

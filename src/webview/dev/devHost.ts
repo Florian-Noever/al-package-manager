@@ -1,7 +1,7 @@
 import { OperationState } from '@shared/dto';
 import { ExtensionMessageType } from '@shared/messages';
 
-import type { DetailsDto, HostStateDto, IconDto, IconRequestDto, InstalledRowDto, MissingRowDto, PackageRowDto, UpdateRowDto } from '@shared/dto';
+import type { ConsolidateRowDto, DetailsDto, HostStateDto, IconDto, IconRequestDto, InstalledRowDto, MissingRowDto, PackageRowDto, UpdateRowDto } from '@shared/dto';
 import type { ExtensionMessage } from '@shared/messages';
 
 const BASE = '437dbf0e-84ff-417a-965d-ed2bb9650972';
@@ -42,7 +42,7 @@ const STATE: HostStateDto = {
     ],
     targetAppKey: '',
     activeAppKey: 'sales',
-    counts: { installed: 6, missing: 2, updates: 2 },
+    counts: { installed: 6, missing: 2, updates: 2, consolidate: 2 },
     countries: ['W1', 'AT', 'CH', 'DE', 'DK', 'GB', 'NL', 'US'],
     country: 'DE',
     includePrerelease: false,
@@ -70,6 +70,27 @@ const UPDATES: UpdateRowDto[] = [
     { key: CORE, packageKey: CORE, appId: CORE, name: 'Continia Core', publisher: 'Continia Software', currentVersion: '27.4.0.442535', availableVersion: '27.6.0.552663', packageId: `ContiniaSoftware.ContiniaCore.symbols.${CORE}`, versionText: '27.6.0.552663', referenced: true },
 ];
 
+const CONSOLIDATE: ConsolidateRowDto[] = [
+    {
+        key: 'application',
+        kind: 'application',
+        appId: 'c1335042-3002-4257-bf8a-75c898ccb1b8',
+        name: 'Application',
+        publisher: 'Microsoft',
+        references: [{ appKey: 'sales', appName: 'Sales Extension', version: '29.0.0.0' }, { appKey: 'tests', appName: 'Sales Extension Tests', version: '28.0.0.0' }],
+        versions: ['29.0.0.0', '28.0.0.0'],
+    },
+    {
+        key: CORE,
+        kind: 'dependency',
+        appId: CORE,
+        name: 'Continia Core',
+        publisher: 'Continia Software',
+        references: [{ appKey: 'sales', appName: 'Sales Extension', version: '27.0.0.0' }, { appKey: 'tests', appName: 'Sales Extension Tests', version: '27.4.0.442535' }],
+        versions: ['27.4.0.442535', '27.0.0.0'],
+    },
+];
+
 export function installDevHost(): void {
     let state: unknown;
     (globalThis as Record<string, unknown>).acquireVsCodeApi = () => ({
@@ -94,6 +115,7 @@ function respond(message: { type: string } & Record<string, unknown>): void {
             post({ type: ExtensionMessageType.installed, payload: { rows: INSTALLED } });
             post({ type: ExtensionMessageType.missing, payload: { rows: MISSING } });
             post({ type: ExtensionMessageType.updates, payload: { rows: UPDATES, checked: true } });
+            post({ type: ExtensionMessageType.consolidate, payload: { rows: CONSOLIDATE } });
             break;
         case 'search': {
             const request = message.request as { text: string; skip: number };

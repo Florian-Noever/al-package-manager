@@ -207,6 +207,35 @@ describe('the webview store', () => {
         stop();
     });
 
+    it('aligns a dependency that the apps reference at different versions', async () => {
+        const { store, wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: { ...HOST_STATE, counts: { ...HOST_STATE.counts, consolidate: 1 } } });
+        deliver({
+            type: ExtensionMessageType.consolidate,
+            payload: { rows: [{
+                key: CORE,
+                kind: 'dependency',
+                appId: CORE,
+                name: 'Continia Core',
+                publisher: 'Continia Software',
+                references: [{ appKey: 'a', appName: 'Sales', version: '27.0.0.0' }, { appKey: 'b', appName: 'Tests', version: '27.4.0.442535' }],
+                versions: ['27.4.0.442535', '27.0.0.0'],
+            }] },
+        });
+        await flushPromises();
+        const tab = wrapper.findAll('.tab').find(each => each.text().startsWith('Consolidate'));
+        expect(tab?.text()).toBe('Consolidate 1');
+        await tab?.trigger('click');
+        expect(store.tab.value).toBe('consolidate');
+        expect(wrapper.findAll('.references .version.behind').map(each => each.text())).toEqual(['27.0.0.0']);
+        await wrapper.find('.align .btn').trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'align', key: CORE, version: '27.4.0.442535' });
+        await wrapper.find('.align select').setValue('27.0.0.0');
+        await wrapper.find('.align .btn').trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'align', key: CORE, version: '27.0.0.0' });
+        stop();
+    });
+
     it('switches tabs when the host navigates', async () => {
         const { store, wrapper, stop } = mountApp();
         deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });

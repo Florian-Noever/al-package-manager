@@ -13,7 +13,7 @@ export const HOST_STATE: HostStateDto = {
     ],
     targetAppKey: '',
     activeAppKey: 'sales',
-    counts: { installed: 0, missing: 1, updates: 0 },
+    counts: { installed: 0, missing: 1, updates: 0, consolidate: 0 },
     countries: ['W1', 'DE'],
     country: 'DE',
     includePrerelease: false,

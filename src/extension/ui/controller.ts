@@ -7,12 +7,14 @@ import { ExtensionMessageType } from '../../shared/messages';
 import { PackageKind, fullAppIdFor, isGuid, normalizeAppId, parsePackageId } from '../../shared/packageId';
 import { atLeast, formatRange } from '../../shared/versionRange';
 import { businessCentralLabel, fitsTarget, requiredApplication, requirementLabel, targetFor } from '../core/compatibility';
+import { ConsolidateKind, consolidationGroups } from '../core/consolidate';
 import { chooseVariant } from '../core/resolver';
 import { ALL_COUNTRIES, KindFilter, SearchIndex, SearchSort, displayVariant } from '../core/searchIndex';
 import { DependencyVersionSetting, VersionBehaviour, behaviourFor, selectVersion } from '../core/versionPolicy';
 import { describeError } from '../feeds/http';
 import { readAppFile } from '../formats/appFile';
 import { readNupkg } from '../formats/nupkg';
+import { applyAppJsonChange } from '../operations/packageOperations';
 import { readAlSettings } from '../services/alSettings';
 import { Logger } from '../services/logger';
 import { readSettings } from '../services/settings';
@@ -36,6 +38,7 @@ import type {
 import type { NavigatePayload, WebviewMessage } from '../../shared/messages';
 import type { CredentialService } from '../auth/credentialService';
 import type { CatalogService } from '../catalog/catalogService';
+import type { AppJsonChange } from '../core/appJsonEdit';
 import type { BusinessCentralTarget } from '../core/compatibility';
 import type { CandidatePackage, CandidateVersion, PackageDependencyInfo } from '../core/resolver';
 import type { StoreResolver } from '../feeds/storeResolver';
@@ -174,6 +177,7 @@ export class ManagerController implements vscode.Disposable {
         send({ type: ExtensionMessageType.installed, payload: { rows: toInstalledRows(apps, this.deps.model, this.deps.provenance, this.updates) } });
         send({ type: ExtensionMessageType.missing, payload: { rows: toMissingRows(this.deps.model.missing(apps)) } });
         send({ type: ExtensionMessageType.updates, payload: { rows: this.updates, checked: this.updatesWereChecked } });
+        send({ type: ExtensionMessageType.consolidate, payload: { rows: this.consolidation() } });
         this.statusChanged.fire(this.missingCount());
     }
 
@@ -273,6 +277,9 @@ export class ManagerController implements vscode.Disposable {
                 return;
             case 'signOut':
                 await this.signOutOf(message.sourceId);
+                return;
+            case 'align':
+                await this.align(message.key, message.version);
         }
     }
 
@@ -372,6 +379,40 @@ export class ManagerController implements vscode.Disposable {
         }
     }
 
+    private consolidation(): ReturnType<typeof consolidationGroups> {
+        return consolidationGroups(this.deps.model.apps.flatMap(app => (app.appJson ? [{ key: app.key, appJson: app.appJson }] : [])));
+    }
+
+    private async align(key: string, version: string): Promise<void> {
+        const group = this.consolidation().find(each => each.key === key);
+        if (!group) {
+            return;
+        }
+        let changed = 0;
+        for (const reference of group.references.filter(each => compareVersionTexts(each.version, version) !== 0)) {
+            const app = this.deps.model.appByKey(reference.appKey);
+            if (!app) {
+                continue;
+            }
+            const change: AppJsonChange = group.kind === ConsolidateKind.dependency
+                ? { kind: 'dependency', dependency: { id: group.appId ?? key, name: group.name, publisher: group.publisher, version } }
+                : { kind: group.kind, version };
+            if (await applyAppJsonChange(app, change, readSettings(app.folder).saveAppJson)) {
+                changed++;
+            }
+        }
+        await this.deps.model.refresh();
+        const restore = 'Restore';
+        const missing = this.missingCount();
+        const choice = await vscode.window.showInformationMessage(
+            `${group.name} is now ${version} in ${changed} more ${changed === 1 ? 'app' : 'apps'}.`,
+            ...(missing > 0 ? [restore] : []),
+        );
+        if (choice === restore) {
+            await this.restore(undefined, this.deps.model.apps);
+        }
+    }
+
     private async testSource(view: ViewHandle, sourceId: string): Promise<void> {
         const source = this.deps.registry.get(sourceId);
         if (!source) {
@@ -426,6 +467,7 @@ export class ManagerController implements vscode.Disposable {
                 installed: model.installedFor(apps).length,
                 missing: model.missing(apps).length,
                 updates: this.updates.length,
+                consolidate: this.consolidation().length,
             },
             countries: ['W1', ...catalogs.getIndex().countries()],
             country: this.scopeCountry(apps),

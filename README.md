@@ -15,6 +15,7 @@ A NuGet package manager for Business Central apps. Browse Microsoft's and AppSou
 - **Installed** — every `.app` in the package cache, with its version, where it came from, whether it carries AL source, and badges for updates, duplicate versions and apps nothing needs
 - **Missing** — what the workspace's `app.json` files need and the cache does not have: the `dependencies`, the `application` and `platform` properties, and everything those depend on in turn. Another app in the workspace counts as present, but its own dependencies still count
 - **Updates** — newer versions within the same major version, with an option to raise the minimum versions in `app.json` too
+- **Consolidate** — in a workspace with several apps, the dependencies, `application` and `platform` versions the apps disagree on, aligned to one version in every `app.json` with one click
 - **Status in `app.json`** — above `application`, `platform` and each dependency: the installed version, a newer version when there is one, or what is missing, with one click to restore or update
 - **Details pane** — versions grouped by major, Install and Download, dependencies you can click through, the packages already installed and the apps that need it, and the app's manifest: runtime, target, object ID ranges, help, EULA and privacy links
 - **Install or Download** — *Download* puts the app and its dependencies into the package cache; *Install* also adds it to `app.json`, or raises the version there. Lowering a version asks first. Installing the Application or Platform package sets `"application"` or `"platform"`
@@ -31,7 +32,7 @@ A NuGet package manager for Business Central apps. Browse Microsoft's and AppSou
 
 Open **AL Package Manager** from the activity bar, or run **AL Package Manager: Open** from the Command Palette. Right-click an `app.json` for **Manage Packages for This App**.
 
-- **Tabs** — Browse, Installed, Missing and Updates, with counts
+- **Tabs** — Browse, Installed, Missing and Updates, with counts, and Consolidate when the workspace has several apps
 - **App selector** — which `app.json` the views and actions work on: the app of the file you last edited (the default), one app, or all apps
 - **Details pane** — select a package in any tab
 - **Package sources** — the ⚙ button lists every source with its status: turn sources on and off, change their order, sign in and out, test the connection, add and remove sources. Sources from AL-Go and `al.nugetFeeds` are listed too

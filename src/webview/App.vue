@@ -6,6 +6,7 @@
             <BrowseView v-if="store.tab.value === Tab.browse" />
             <InstalledView v-else-if="store.tab.value === Tab.installed" />
             <MissingView v-else-if="store.tab.value === Tab.missing" />
+            <ConsolidateView v-else-if="store.tab.value === Tab.consolidate" />
             <UpdatesView v-else />
         </section>
         <div
@@ -36,6 +37,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Layout, Tab } from '@shared/dto';
 import AppHeader from './components/AppHeader.vue';
 import BrowseView from './components/BrowseView.vue';
+import ConsolidateView from './components/ConsolidateView.vue';
 import DetailsPane from './components/DetailsPane.vue';
 import InstalledView from './components/InstalledView.vue';
 import MissingView from './components/MissingView.vue';

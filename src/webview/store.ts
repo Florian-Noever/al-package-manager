@@ -6,6 +6,7 @@ import { createPackageIcons } from './packageIcons';
 import { getState, postMessage, setState } from './vscode';
 
 import type {
+    ConsolidateRowDto,
     DetailsDto,
     HostStateDto,
     InstalledRowDto,
@@ -72,6 +73,7 @@ export function createStore(layout: Layout = Layout.wide) {
     const missing = ref<MissingRowDto[]>([]);
     const updates = ref<UpdateRowDto[]>([]);
     const updatesChecked = ref(false);
+    const consolidate = ref<ConsolidateRowDto[]>([]);
     const operations = ref<OperationDto[]>([]);
     const options = ref<OptionsDto | undefined>();
     const detailsWidth = ref(saved?.detailsWidth ?? 420);
@@ -232,6 +234,9 @@ export function createStore(layout: Layout = Layout.wide) {
             case ExtensionMessageType.listing:
                 listings.set(message.payload.appId.toLowerCase(), message.payload.listing);
                 break;
+            case ExtensionMessageType.consolidate:
+                consolidate.value = [...message.payload.rows];
+                break;
             case ExtensionMessageType.sourceTest:
                 sourceTests.set(message.payload.sourceId, message.payload);
                 break;
@@ -284,6 +289,7 @@ export function createStore(layout: Layout = Layout.wide) {
         missing,
         updates,
         updatesChecked,
+        consolidate,
         operations,
         options,
         icons,
@@ -325,6 +331,7 @@ export function createStore(layout: Layout = Layout.wide) {
         resetSources: () => send({ type: WebviewMessageType.resetSources }),
         testSource: (sourceId: string) => send({ type: WebviewMessageType.testSource, sourceId }),
         signOut: (sourceId: string) => send({ type: WebviewMessageType.signOut, sourceId }),
+        align: (key: string, version: string) => send({ type: WebviewMessageType.align, key, version }),
     };
 }
 

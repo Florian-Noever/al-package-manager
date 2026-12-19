@@ -2,6 +2,7 @@ import { SourceChange, SourceList } from './dto';
 import { isGuid } from './packageId';
 
 import type {
+    ConsolidateRowDto,
     DetailsDto,
     HostStateDto,
     IconDto,
@@ -30,6 +31,7 @@ export const ExtensionMessageType = {
     icons: 'icons',
     listing: 'listing',
     sourceTest: 'sourceTest',
+    consolidate: 'consolidate',
 } as const;
 export type ExtensionMessageType = typeof ExtensionMessageType[keyof typeof ExtensionMessageType];
 
@@ -50,7 +52,8 @@ export type ExtensionMessage =
     | { readonly type: typeof ExtensionMessageType.navigate; readonly payload: NavigatePayload }
     | { readonly type: typeof ExtensionMessageType.icons; readonly payload: IconsPayload }
     | { readonly type: typeof ExtensionMessageType.listing; readonly payload: ListingPayload }
-    | { readonly type: typeof ExtensionMessageType.sourceTest; readonly payload: SourceTestDto };
+    | { readonly type: typeof ExtensionMessageType.sourceTest; readonly payload: SourceTestDto }
+    | { readonly type: typeof ExtensionMessageType.consolidate; readonly payload: { readonly rows: readonly ConsolidateRowDto[] } };
 
 export interface ListingPayload {
     readonly appId: string;
@@ -89,6 +92,7 @@ export const WebviewMessageType = {
     resetSources: 'resetSources',
     testSource: 'testSource',
     signOut: 'signOut',
+    align: 'align',
 } as const;
 export type WebviewMessageType = typeof WebviewMessageType[keyof typeof WebviewMessageType];
 
@@ -118,7 +122,8 @@ export type WebviewMessage =
     | { readonly type: typeof WebviewMessageType.addSource }
     | { readonly type: typeof WebviewMessageType.resetSources }
     | { readonly type: typeof WebviewMessageType.testSource; readonly sourceId: string }
-    | { readonly type: typeof WebviewMessageType.signOut; readonly sourceId: string };
+    | { readonly type: typeof WebviewMessageType.signOut; readonly sourceId: string }
+    | { readonly type: typeof WebviewMessageType.align; readonly key: string; readonly version: string };
 
 const MAX_ICON_REQUESTS = 200;
 
@@ -206,6 +211,7 @@ const GUARDS: { readonly [K in WebviewMessage['type']]: (message: Record<string,
     resetSources: () => true,
     testSource: message => isString(message.sourceId),
     signOut: message => isString(message.sourceId),
+    align: message => isString(message.key) && isString(message.version),
 };
 
 export function isWebviewMessage(value: unknown): value is WebviewMessage {
