@@ -5,6 +5,7 @@ import type {
     HostStateDto,
     IconDto,
     IconRequestDto,
+    ListingDto,
     InstalledRowDto,
     MissingRowDto,
     OperationDto,
@@ -25,6 +26,7 @@ export const ExtensionMessageType = {
     operation: 'operation',
     navigate: 'navigate',
     icons: 'icons',
+    listing: 'listing',
 } as const;
 export type ExtensionMessageType = typeof ExtensionMessageType[keyof typeof ExtensionMessageType];
 
@@ -43,7 +45,13 @@ export type ExtensionMessage =
     | { readonly type: typeof ExtensionMessageType.updates; readonly payload: { readonly rows: readonly UpdateRowDto[]; readonly checked: boolean } }
     | { readonly type: typeof ExtensionMessageType.operation; readonly payload: OperationDto }
     | { readonly type: typeof ExtensionMessageType.navigate; readonly payload: NavigatePayload }
-    | { readonly type: typeof ExtensionMessageType.icons; readonly payload: IconsPayload };
+    | { readonly type: typeof ExtensionMessageType.icons; readonly payload: IconsPayload }
+    | { readonly type: typeof ExtensionMessageType.listing; readonly payload: ListingPayload };
+
+export interface ListingPayload {
+    readonly appId: string;
+    readonly listing: ListingDto | null;
+}
 
 export interface IconsPayload {
     readonly icons: Readonly<Record<string, IconDto | null>>;

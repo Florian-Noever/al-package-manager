@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { Tab } from '../shared/dto';
 import { CredentialService } from './auth/credentialService';
 import { CatalogService } from './catalog/catalogService';
-import { createIconResolver } from './catalog/packageIcons';
+import { createStoreResolver } from './catalog/storeLookup';
 import { GlobalPackageCache } from './operations/globalCache';
 import { PackageOperations } from './operations/packageOperations';
 import { Provenance } from './operations/provenance';
@@ -49,8 +49,8 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
     const hub = new ViewHub();
     const runner = new OperationRunner(hub);
     const operations = new PackageOperations({ model, registry, cache, provenance, run: runner.run });
-    const icons = createIconResolver(context.globalStorageUri, registry, userAgent);
-    const controller = new ManagerController({ context, model, tracker, registry, catalogs, credentials, operations, cache, provenance, hub, runner, icons });
+    const store = createStoreResolver(context.globalStorageUri, registry, userAgent);
+    const controller = new ManagerController({ context, model, tracker, registry, catalogs, credentials, operations, cache, provenance, hub, runner, store });
     const statusBar = new MissingStatusBar();
     const lenses = new AppJsonLensProvider(model, () => ({ rows: controller.availableUpdates, checked: controller.updatesChecked }));
 
@@ -64,7 +64,7 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
         runner,
         controller,
         statusBar,
-        { dispose: () => void icons.flush() },
+        { dispose: () => void store.flush() },
         controller.onDidChangeMissing(count => statusBar.update(count)),
         lenses,
         controller.onDidChangeMissing(() => lenses.refresh()),
@@ -89,7 +89,7 @@ export function activate(context: vscode.ExtensionContext): AlpmApi {
             },
         }),
         vscode.workspace.onDidChangeConfiguration((event) => {
-            if (event.affectsConfiguration(`${SETTINGS_SECTION}.icons`)) {
+            if (event.affectsConfiguration(`${SETTINGS_SECTION}.appSource`)) {
                 controller.resetIcons();
             }
             if (event.affectsConfiguration(`${SETTINGS_SECTION}.feeds`) || affectsAlSettings(event)) {

@@ -126,6 +126,23 @@ describe('the webview store', () => {
         stop();
     });
 
+    it('shows the AppSource listing of the selected app', async () => {
+        const { store, wrapper, stop } = mountApp();
+        deliver({ type: ExtensionMessageType.state, payload: HOST_STATE });
+        store.select('core');
+        deliver({ type: ExtensionMessageType.details, payload: details('core') });
+        await flushPromises();
+        expect(wrapper.find('.links.store').exists()).toBe(false);
+        deliver({ type: ExtensionMessageType.listing, payload: { appId: CORE.toUpperCase(), listing: { url: 'https://appsource.microsoft.com/listing', version: '29.2.1.286565', helpUrl: 'https://docs.example/', supportUrl: undefined } } });
+        await flushPromises();
+        expect(wrapper.find('.links.store').text()).toContain('View on AppSource');
+        expect(wrapper.find('.links.store').text()).toContain('Help');
+        expect(wrapper.text()).toContain('On AppSource29.2.1.286565');
+        await wrapper.find('.links.store .link').trigger('click');
+        expect(postedMessages.at(-1)).toEqual({ type: 'openExternal', url: 'https://appsource.microsoft.com/listing' });
+        stop();
+    });
+
     it('asks the host for the icons of the rows on screen and shows them', async () => {
         vi.useFakeTimers();
         const { wrapper, stop } = mountApp();

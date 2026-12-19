@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { APPSOURCE_CATALOG, AppSourceCatalog, toOffer } from '../../extension/feeds/appSource';
+import { APPSOURCE_CATALOG, APPSOURCE_PRODUCT, AppSourceCatalog, toOffer } from '../../extension/feeds/appSource';
 import { HttpClient } from '../../extension/feeds/http';
-import { FOUND_TTL, IconResolver, MISSING_TTL } from '../../extension/feeds/iconResolver';
+import { FOUND_TTL, MISSING_TTL, StoreResolver } from '../../extension/feeds/storeResolver';
 
-import type { IconStorage } from '../../extension/feeds/iconResolver';
+import type { StoreOffer } from '../../extension/feeds/appSource';
+import type { StoreStorage } from '../../extension/feeds/storeResolver';
 
 const BANKING = '0ecdfda1-ed72-415c-b929-093b2e2e98ad';
 const CORE = '4b915d7e-c02a-435f-85ab-649086c1e002';
@@ -40,8 +41,8 @@ function guid(index: number): string {
 describe('AppSourceCatalog', () => {
     it('finds the icon of an app by the app ID in its offer', async () => {
         const { catalog, filters, urls } = catalogAnswering(() => [offer(BANKING, { small: 'https://cdn/small.png', medium: BANKING_ICON })]);
-        const icons = await catalog.iconsForApps([BANKING.toUpperCase()]);
-        expect(icons.get(BANKING)).toBe(BANKING_ICON);
+        const offers = await catalog.offersForApps([BANKING.toUpperCase()]);
+        expect(offers.get(BANKING)?.icon).toBe(BANKING_ICON);
         expect(filters).toEqual([`contains(legacyId,'${BANKING}')`]);
         expect(urls[0]).toContain(`${APPSOURCE_CATALOG}?api-version=2018-08-01-beta&storefront=appsource`);
     });
@@ -49,7 +50,7 @@ describe('AppSourceCatalog', () => {
     it('asks for fifteen apps at a time and skips anything that is not an app ID', async () => {
         const { catalog, filters } = catalogAnswering(() => []);
         const ids = Array.from({ length: 31 }, (_, index) => guid(index));
-        await catalog.iconsForApps([...ids, ids[0], 'not-a-guid', "') or true or ('"]);
+        await catalog.offersForApps([...ids, ids[0], 'not-a-guid', "') or true or ('"]);
         expect(filters).toHaveLength(3);
         expect(filters.map(filter => filter.split(' or ').length)).toEqual([15, 15, 1]);
         expect(filters.join(' ')).not.toContain('not-a-guid');
@@ -57,8 +58,8 @@ describe('AppSourceCatalog', () => {
 
     it('ignores offers of apps that were not asked for', async () => {
         const { catalog } = catalogAnswering(() => [offer(CORE, { medium: PUBLISHER_ICON }), offer(BANKING, { medium: BANKING_ICON })]);
-        const icons = await catalog.iconsForApps([BANKING]);
-        expect([...icons.keys()]).toEqual([BANKING]);
+        const offers = await catalog.offersForApps([BANKING]);
+        expect([...offers.keys()]).toEqual([BANKING]);
     });
 
     it('looks up a publisher by its display name, quotes escaped', async () => {
@@ -72,22 +73,32 @@ describe('AppSourceCatalog', () => {
     it('prefers the medium icon and only takes https addresses', () => {
         expect(toOffer(offer(BANKING, { large: 'https://cdn/large.png', small: 'https://cdn/small.png' })).icon).toBe('https://cdn/small.png');
         expect(toOffer(offer(BANKING, { medium: 'http://cdn/medium.png', large: 'https://cdn/large.png' })).icon).toBe('https://cdn/large.png');
-        expect(toOffer({ legacyId: 'PUBID.x|AID.y' })).toEqual({ appId: undefined, publisher: '', icon: undefined });
+        expect(toOffer({ legacyId: 'PUBID.x|AID.y' })).toEqual({ appId: undefined, publisher: '', icon: undefined, listing: undefined });
+    });
+
+    it('links to the AppSource listing and keeps its version, help and support links', () => {
+        const listing = toOffer({ ...offer(BANKING, {}), offerVersion: '29.2.1.286565', helpLink: 'https://docs.continia.com/', supportUri: 'http://insecure.example/' }).listing;
+        expect(listing).toEqual({
+            url: `${APPSOURCE_PRODUCT}PUBID.continia365%7CAID.some-offer%7CPAPPID.${BANKING}`,
+            version: '29.2.1.286565',
+            helpUrl: 'https://docs.continia.com/',
+            supportUrl: undefined,
+        });
     });
 });
 
 interface Harness {
-    readonly resolver: IconResolver;
-    readonly catalog: { iconsForApps: ReturnType<typeof vi.fn>; iconForPublisher: ReturnType<typeof vi.fn> };
+    readonly resolver: StoreResolver;
+    readonly catalog: { offersForApps: ReturnType<typeof vi.fn>; iconForPublisher: ReturnType<typeof vi.fn> };
     readonly microsoftLogo: ReturnType<typeof vi.fn>;
-    readonly storage: IconStorage & { content: string | undefined };
+    readonly storage: StoreStorage & { content: string | undefined };
     readonly clock: { now: number };
 }
 
 function harness(options: { own?: Record<string, string>; publishers?: Record<string, string>; logo?: string; storage?: Harness['storage']; clock?: { now: number } } = {}): Harness {
     const clock = options.clock ?? { now: Date.UTC(2026, 11, 1) };
     const catalog = {
-        iconsForApps: vi.fn((ids: readonly string[]) => Promise.resolve(new Map(ids.flatMap(id => options.own?.[id] ? [[id, options.own[id]] as [string, string]] : [])))),
+        offersForApps: vi.fn((ids: readonly string[]) => Promise.resolve(new Map(ids.flatMap(id => (options.own?.[id] ? [[id, storeOffer(id, options.own[id])] as [string, StoreOffer]] : []))))),
         iconForPublisher: vi.fn((publisher: string) => Promise.resolve(options.publishers?.[publisher])),
     };
     const microsoftLogo = vi.fn(() => Promise.resolve(options.logo));
@@ -101,11 +112,15 @@ function harness(options: { own?: Record<string, string>; publishers?: Record<st
             return Promise.resolve();
         },
     };
-    const resolver = new IconResolver({ catalog, storage, microsoftLogo, now: () => clock.now, saveDelayMs: 60_000 });
+    const resolver = new StoreResolver({ catalog, storage, microsoftLogo, now: () => clock.now, saveDelayMs: 60_000 });
     return { resolver, catalog, microsoftLogo, storage, clock };
 }
 
-describe('IconResolver', () => {
+function storeOffer(appId: string, icon: string): StoreOffer {
+    return { appId, publisher: 'Continia Software', icon, listing: { url: `${APPSOURCE_PRODUCT}${appId}`, version: '29.2.1.286565', helpUrl: undefined, supportUrl: undefined } };
+}
+
+describe('StoreResolver', () => {
     it('uses the app\'s own store icon and remembers it', async () => {
         const { resolver, catalog } = harness({ own: { [BANKING]: BANKING_ICON } });
         const first = await resolver.resolve([{ appId: BANKING, publisher: 'Continia Software' }]);
@@ -113,7 +128,7 @@ describe('IconResolver', () => {
         const cached = await resolver.cached([{ appId: BANKING.toUpperCase(), publisher: 'Continia Software' }]);
         expect(cached.get(BANKING)).toEqual({ url: BANKING_ICON, tile: false });
         await resolver.resolve([{ appId: BANKING, publisher: 'Continia Software' }]);
-        expect(catalog.iconsForApps).toHaveBeenCalledTimes(1);
+        expect(catalog.offersForApps).toHaveBeenCalledTimes(1);
     });
 
     it('falls back to the publisher\'s icon, asking once per publisher', async () => {
@@ -149,7 +164,7 @@ describe('IconResolver', () => {
         clock.now += 2 * DAY;
         expect((await resolver.cached([{ appId: CORE, publisher: 'Nobody' }])).has(CORE)).toBe(false);
         await resolver.resolve([{ appId: CORE, publisher: 'Nobody' }]);
-        expect(catalog.iconsForApps).toHaveBeenCalledTimes(2);
+        expect(catalog.offersForApps).toHaveBeenCalledTimes(2);
     });
 
     it('looks a found icon up again after a month', async () => {
@@ -158,14 +173,14 @@ describe('IconResolver', () => {
         clock.now += FOUND_TTL + DAY;
         expect((await resolver.cached([{ appId: BANKING, publisher: 'Continia Software' }])).size).toBe(0);
         await resolver.resolve([{ appId: BANKING, publisher: 'Continia Software' }]);
-        expect(catalog.iconsForApps).toHaveBeenCalledTimes(2);
+        expect(catalog.offersForApps).toHaveBeenCalledTimes(2);
     });
 
     it('does not remember failed lookups', async () => {
         const onError = vi.fn();
-        const catalog = { iconsForApps: vi.fn(() => Promise.reject(new Error('offline'))), iconForPublisher: vi.fn() };
+        const catalog = { offersForApps: vi.fn(() => Promise.reject(new Error('offline'))), iconForPublisher: vi.fn() };
         const storage = { read: () => Promise.resolve(undefined), write: vi.fn(() => Promise.resolve()) };
-        const resolver = new IconResolver({ catalog, storage, microsoftLogo: () => Promise.resolve(undefined), onError });
+        const resolver = new StoreResolver({ catalog, storage, microsoftLogo: () => Promise.resolve(undefined), onError });
         expect((await resolver.resolve([{ appId: CORE, publisher: 'Continia Software' }])).get(CORE)).toBeNull();
         expect((await resolver.cached([{ appId: CORE, publisher: 'Continia Software' }])).size).toBe(0);
         expect(onError).toHaveBeenCalledOnce();
@@ -180,7 +195,7 @@ describe('IconResolver', () => {
             resolver.resolve([{ appId: BANKING, publisher: 'Continia Software' }]),
         ]);
         expect(second.get(BANKING)).toEqual(first.get(BANKING));
-        expect(catalog.iconsForApps).toHaveBeenCalledTimes(1);
+        expect(catalog.offersForApps).toHaveBeenCalledTimes(1);
     });
 
     it('keeps its answers on disk between sessions', async () => {
@@ -191,14 +206,45 @@ describe('IconResolver', () => {
         const cached = await second.resolver.cached([{ appId: BANKING, publisher: 'Continia Software' }, { appId: BASE, publisher: 'Microsoft' }]);
         expect(cached.get(BANKING)).toEqual({ url: BANKING_ICON, tile: false });
         expect(cached.get(BASE)).toEqual({ url: MICROSOFT_LOGO, tile: true });
-        expect(second.catalog.iconsForApps).not.toHaveBeenCalled();
+        expect(second.catalog.offersForApps).not.toHaveBeenCalled();
+    });
+
+    it('keeps the AppSource listing of an app and serves it from the cache', async () => {
+        const { resolver, catalog } = harness({ own: { [BANKING]: BANKING_ICON } });
+        const listing = await resolver.listing({ appId: BANKING, publisher: 'Continia Software' });
+        expect(listing).toMatchObject({ url: `${APPSOURCE_PRODUCT}${BANKING}`, version: '29.2.1.286565' });
+        expect(await resolver.listing({ appId: BANKING.toUpperCase(), publisher: 'Continia Software' })).toEqual(listing);
+        expect(catalog.offersForApps).toHaveBeenCalledTimes(1);
+        expect(await resolver.listing({ appId: CORE, publisher: 'Nobody' })).toBeUndefined();
+    });
+
+    it('keeps an app\'s listing when its icon comes from the publisher', async () => {
+        const catalog = {
+            offersForApps: vi.fn(() => Promise.resolve(new Map([[CORE, { ...storeOffer(CORE, ''), icon: undefined }]]))),
+            iconForPublisher: vi.fn(() => Promise.resolve(PUBLISHER_ICON)),
+        };
+        const storage = { read: () => Promise.resolve(undefined), write: () => Promise.resolve() };
+        const resolver = new StoreResolver({ catalog, storage, microsoftLogo: () => Promise.resolve(undefined) });
+        expect((await resolver.resolve([{ appId: CORE, publisher: 'Continia Software' }])).get(CORE)).toEqual({ url: PUBLISHER_ICON, tile: false });
+        expect((await resolver.listing({ appId: CORE, publisher: 'Continia Software' }))?.url).toBe(`${APPSOURCE_PRODUCT}${CORE}`);
+    });
+
+    it('without AppSource, still gives Microsoft\'s apps the logo from the feed', async () => {
+        const { resolver, catalog, microsoftLogo } = harness({ logo: MICROSOFT_LOGO });
+        const icons = await resolver.feedOnly([{ appId: BASE, publisher: 'Microsoft' }, { appId: CORE, publisher: 'Continia Software' }]);
+        expect(icons.get(BASE)).toEqual({ url: MICROSOFT_LOGO, tile: true });
+        expect(icons.get(CORE)).toBeNull();
+        expect(catalog.offersForApps).not.toHaveBeenCalled();
+        expect(catalog.iconForPublisher).not.toHaveBeenCalled();
+        await resolver.feedOnly([{ appId: SYSTEM_APP, publisher: 'Microsoft' }]);
+        expect(microsoftLogo).toHaveBeenCalledTimes(1);
     });
 
     it('starts afresh when the stored file is unreadable', async () => {
         const onError = vi.fn();
-        const catalog = { iconsForApps: vi.fn(() => Promise.resolve(new Map<string, string>())), iconForPublisher: vi.fn(() => Promise.resolve(undefined)) };
+        const catalog = { offersForApps: vi.fn(() => Promise.resolve(new Map<string, StoreOffer>())), iconForPublisher: vi.fn(() => Promise.resolve(undefined)) };
         const storage = { read: () => Promise.resolve('{ not json'), write: () => Promise.resolve() };
-        const resolver = new IconResolver({ catalog, storage, microsoftLogo: () => Promise.resolve(undefined), onError });
+        const resolver = new StoreResolver({ catalog, storage, microsoftLogo: () => Promise.resolve(undefined), onError });
         expect((await resolver.cached([{ appId: CORE, publisher: 'Continia Software' }])).size).toBe(0);
         expect(onError).toHaveBeenCalledOnce();
     });

@@ -1,4 +1,4 @@
-import { computed, inject, reactive, ref, watch } from 'vue';
+import { computed, inject, reactive, ref, shallowReactive, watch } from 'vue';
 
 import { Layout, OperationState, Tab } from '@shared/dto';
 import { ExtensionMessageType, WebviewMessageType, isExtensionMessage } from '@shared/messages';
@@ -9,6 +9,7 @@ import type {
     DetailsDto,
     HostStateDto,
     InstalledRowDto,
+    ListingDto,
     MissingRowDto,
     OperationDto,
     OptionsDto,
@@ -83,6 +84,7 @@ export function createStore(layout: Layout = Layout.wide) {
     }
 
     const icons = createPackageIcons(send);
+    const listings = shallowReactive(new Map<string, ListingDto | null>());
 
     function search(reset = true): void {
         if (searchTimer) {
@@ -218,6 +220,12 @@ export function createStore(layout: Layout = Layout.wide) {
             }
             case ExtensionMessageType.icons:
                 icons.receive(message.payload);
+                if (message.payload.reset) {
+                    listings.clear();
+                }
+                break;
+            case ExtensionMessageType.listing:
+                listings.set(message.payload.appId.toLowerCase(), message.payload.listing);
                 break;
             case ExtensionMessageType.navigate: {
                 const { tab: target, query, packageKey } = message.payload;
@@ -267,6 +275,7 @@ export function createStore(layout: Layout = Layout.wide) {
         operations,
         options,
         icons,
+        listings,
         detailsWidth,
         showDetails,
         busy,

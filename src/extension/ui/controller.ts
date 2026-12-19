@@ -4,7 +4,7 @@ import { compareVersions, compareVersionTexts, formatVersion, parseVersion } fro
 import { mapWithConcurrency } from '../../shared/concurrency';
 import { Tab } from '../../shared/dto';
 import { ExtensionMessageType } from '../../shared/messages';
-import { PackageKind, fullAppIdFor, normalizeAppId, parsePackageId } from '../../shared/packageId';
+import { PackageKind, fullAppIdFor, isGuid, normalizeAppId, parsePackageId } from '../../shared/packageId';
 import { atLeast, formatRange } from '../../shared/versionRange';
 import { businessCentralLabel, fitsTarget, requiredApplication, requirementLabel, targetFor } from '../core/compatibility';
 import { chooseVariant } from '../core/resolver';
@@ -37,7 +37,7 @@ import type { CredentialService } from '../auth/credentialService';
 import type { CatalogService } from '../catalog/catalogService';
 import type { BusinessCentralTarget } from '../core/compatibility';
 import type { CandidatePackage, CandidateVersion, PackageDependencyInfo } from '../core/resolver';
-import type { IconResolver } from '../feeds/iconResolver';
+import type { StoreResolver } from '../feeds/storeResolver';
 import type { IndexedPackage, PackageVariant, SearchHit } from '../core/searchIndex';
 import type { SourcePackageCatalog } from '../feeds/packageCatalog';
 import type { GlobalPackageCache } from '../operations/globalCache';
@@ -63,7 +63,7 @@ export interface ControllerDeps {
     readonly provenance: Provenance;
     readonly hub: ViewHub;
     readonly runner: OperationRunner;
-    readonly icons: Pick<IconResolver, 'cached' | 'resolve'>;
+    readonly store: Pick<StoreResolver, 'cached' | 'resolve' | 'listing' | 'feedOnly'>;
 }
 
 export class ManagerController implements vscode.Disposable {
@@ -266,20 +266,28 @@ export class ManagerController implements vscode.Disposable {
                 this.deps.hub.post(view, { type: ExtensionMessageType.icons, payload: { icons: Object.fromEntries(icons) } });
             }
         };
-        if (!readSettings().iconsEnabled) {
-            post(new Map(apps.map(app => [normalizeAppId(app.appId), null])));
+        if (!readSettings().appSourceLookup) {
+            post(await this.deps.store.feedOnly(apps));
             return;
         }
-        const cached = await this.deps.icons.cached(apps);
+        const cached = await this.deps.store.cached(apps);
         post(cached);
         const unknown = apps.filter(app => !cached.has(normalizeAppId(app.appId)));
         if (unknown.length === 0) {
             return;
         }
-        const resolved = await this.deps.icons.resolve(unknown);
-        if (readSettings().iconsEnabled) {
+        const resolved = await this.deps.store.resolve(unknown);
+        if (readSettings().appSourceLookup) {
             post(resolved);
         }
+    }
+
+    private async sendListing(view: ViewHandle, appId: string, publisher: string): Promise<void> {
+        if (!readSettings().appSourceLookup || !isGuid(appId)) {
+            return;
+        }
+        const listing = await this.deps.store.listing({ appId, publisher });
+        this.deps.hub.post(view, { type: ExtensionMessageType.listing, payload: { appId: normalizeAppId(appId), listing: listing ?? null } });
     }
 
     public async restore(appIds?: readonly string[], scope: readonly WorkspaceApp[] = this.scopeApps()): Promise<void> {
@@ -547,6 +555,9 @@ export class ManagerController implements vscode.Disposable {
             error: variant ? undefined : 'No package source offers this app.',
         };
         this.postDetails(view, base);
+        if (item.appId) {
+            void this.sendListing(view, item.appId, item.publisher);
+        }
         if (!variant) {
             return;
         }

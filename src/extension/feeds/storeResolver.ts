@@ -1,17 +1,17 @@
 import { mapWithConcurrency } from '../../shared/concurrency';
 import { normalizeAppId } from '../../shared/packageId';
 
-import type { AppSourceCatalog } from './appSource';
-import type { IconDto, IconRequestDto } from '../../shared/dto';
+import type { AppSourceCatalog, StoreOffer } from './appSource';
+import type { IconDto, IconRequestDto, ListingDto } from '../../shared/dto';
 
-export interface IconStorage {
+export interface StoreStorage {
     read(): Promise<string | undefined>;
     write(content: string): Promise<void>;
 }
 
-export interface IconResolverOptions {
-    readonly catalog: Pick<AppSourceCatalog, 'iconsForApps' | 'iconForPublisher'>;
-    readonly storage: IconStorage;
+export interface StoreResolverOptions {
+    readonly catalog: Pick<AppSourceCatalog, 'offersForApps' | 'iconForPublisher'>;
+    readonly storage: StoreStorage;
     readonly microsoftLogo: () => Promise<string | undefined>;
     readonly now?: () => number;
     readonly onError?: (error: unknown) => void;
@@ -22,6 +22,7 @@ interface Entry {
     readonly url: string | null;
     readonly tile: boolean;
     readonly at: number;
+    readonly listing?: ListingDto;
 }
 
 interface Stored {
@@ -31,7 +32,7 @@ interface Stored {
     readonly microsoft?: Entry;
 }
 
-const FORMAT = 1;
+const FORMAT = 2;
 const DAY = 24 * 60 * 60 * 1000;
 export const FOUND_TTL = 30 * DAY;
 export const MISSING_TTL = 7 * DAY;
@@ -39,8 +40,8 @@ export const MICROSOFT_PUBLISHER = 'microsoft';
 const MICROSOFT_LOGO = 'alpm:microsoft-logo';
 const PARALLEL_PUBLISHER_LOOKUPS = 4;
 
-export class IconResolver {
-    private readonly options: IconResolverOptions;
+export class StoreResolver {
+    private readonly options: StoreResolverOptions;
     private readonly now: () => number;
     private readonly apps = new Map<string, Entry>();
     private readonly publishers = new Map<string, Entry>();
@@ -51,7 +52,7 @@ export class IconResolver {
     private microsoftLookup: Promise<Entry | undefined> | undefined;
     private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
-    public constructor(options: IconResolverOptions) {
+    public constructor(options: StoreResolverOptions) {
         this.options = options;
         this.now = options.now ?? Date.now;
     }
@@ -108,6 +109,21 @@ export class IconResolver {
         return result;
     }
 
+    public async listing(request: IconRequestDto): Promise<ListingDto | undefined> {
+        await this.resolve([request]);
+        return this.freshApp(normalizeAppId(request.appId))?.listing;
+    }
+
+    public async feedOnly(requests: readonly IconRequestDto[]): Promise<Map<string, IconDto | null>> {
+        await this.load();
+        const microsoftApps = requests.filter(request => isMicrosoft(request.publisher));
+        const logo = microsoftApps.length > 0 ? (await this.microsoftLogo())?.url ?? null : null;
+        return new Map(requests.map(request => [
+            normalizeAppId(request.appId),
+            logo !== null && isMicrosoft(request.publisher) ? { url: logo, tile: true } : null,
+        ]));
+    }
+
     public async flush(): Promise<void> {
         if (this.saveTimer) {
             clearTimeout(this.saveTimer);
@@ -117,16 +133,21 @@ export class IconResolver {
     }
 
     private async lookup(requests: readonly IconRequestDto[]): Promise<Map<string, IconDto | null>> {
-        let own: Map<string, string>;
+        let offers: Map<string, StoreOffer>;
         try {
-            own = await this.options.catalog.iconsForApps(requests.map(request => request.appId));
+            offers = await this.options.catalog.offersForApps(requests.map(request => request.appId));
         } catch (error: unknown) {
             this.options.onError?.(error);
             return new Map(requests.map(request => [request.appId, null]));
         }
         const entries = await mapWithConcurrency(requests, PARALLEL_PUBLISHER_LOOKUPS, async (request): Promise<Entry | undefined> => {
-            const url = own.get(request.appId);
-            return url ? { url, tile: false, at: this.now() } : this.fallback(request.publisher);
+            const offer = offers.get(request.appId);
+            const listing = offer?.listing ? { listing: offer.listing } : {};
+            if (offer?.icon) {
+                return { url: offer.icon, tile: false, at: this.now(), ...listing };
+            }
+            const fallback = await this.fallback(request.publisher);
+            return fallback && { ...fallback, ...listing };
         });
         const result = new Map<string, IconDto | null>();
         requests.forEach((request, index) => {
@@ -151,7 +172,7 @@ export class IconResolver {
         }
         const cached = this.fresh(this.publishers.get(key));
         if (cached) {
-            return { ...cached, at: this.now() };
+            return { url: cached.url, tile: cached.tile, at: this.now() };
         }
         let running = this.publisherLookups.get(key);
         if (!running) {
@@ -180,6 +201,7 @@ export class IconResolver {
             .then((url): Entry => {
                 const entry: Entry = { url: url ?? null, tile: true, at: this.now() };
                 this.microsoft = entry;
+                this.scheduleSave();
                 return entry;
             })
             .catch((error: unknown) => {
@@ -268,6 +290,10 @@ export class IconResolver {
             this.options.onError?.(error);
         }
     }
+}
+
+function isMicrosoft(publisher: string): boolean {
+    return publisher.trim().toLowerCase() === MICROSOFT_PUBLISHER;
 }
 
 function isEntry(value: unknown): value is Entry {

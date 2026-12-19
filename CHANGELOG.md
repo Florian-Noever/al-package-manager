@@ -7,7 +7,7 @@
 - Install adds a package to `app.json`; Download only fills the package cache. Both include the dependencies, and prefer the full app with AL source when a source offers it.
 - Restore missing dependencies from the Missing tab, the status bar or when a workspace opens.
 - Private feeds with a password or token, the Microsoft or GitHub account in VS Code, or the Azure Artifacts Credential Provider.
-- Package icons from the AppSource store, with the publisher's icon and, for Microsoft's apps, the Business Central logo as fallbacks. `alpm.icons.enabled` turns the lookups off.
+- Package icons from the AppSource store, with the publisher's icon and, for Microsoft's apps, the Business Central logo as fallbacks. The details pane links to the app's AppSource listing, its live version, help and support. `alpm.appSource.lookup` turns the AppSource lookups off.
 - The details pane marks versions that need a newer Business Central than your app, preselects the newest one that fits, and asks before installing one that doesn't.
 - `app.json` shows above each dependency whether it is installed, missing or has an update, with one-click restore and update.
 - GitHub Packages feeds are listed through GitHub's REST API, so Browse shows their packages.

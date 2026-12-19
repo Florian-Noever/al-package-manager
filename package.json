@@ -42,7 +42,7 @@
             "restrictedConfigurations": [
                 "alpm.feeds.public",
                 "alpm.feeds.private",
-                "alpm.icons.enabled"
+                "alpm.appSource.lookup"
             ]
         },
         "virtualWorkspaces": false
@@ -476,11 +476,11 @@
                     "markdownDescription": "Include prerelease versions by default.",
                     "scope": "window"
                 },
-                "alpm.icons.enabled": {
+                "alpm.appSource.lookup": {
                     "type": "boolean",
                     "order": 65,
                     "default": true,
-                    "markdownDescription": "Show package icons. They are looked up in the public AppSource catalog by app ID and publisher name, and Microsoft's apps show the Business Central logo from the Microsoft Apps feed. When off, packages show their initials and nothing is looked up.",
+                    "markdownDescription": "Look up apps in the public AppSource catalog, by app ID and publisher name, for their icons and store listings. When off, AppSource isn't contacted: Microsoft's apps still show the Business Central logo from the Microsoft Apps feed, and other packages show their initials.",
                     "scope": "window"
                 },
                 "alpm.catalog.maxAgeHours": {

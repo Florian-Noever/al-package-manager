@@ -5,8 +5,8 @@ import { VersionBehaviour } from '../../extension/core/versionPolicy';
 import { AppSourceCatalog } from '../../extension/feeds/appSource';
 import { CatalogStore } from '../../extension/feeds/catalogStore';
 import { HttpClient, describeError } from '../../extension/feeds/http';
-import { IconResolver } from '../../extension/feeds/iconResolver';
 import { loadMicrosoftLogo } from '../../extension/feeds/microsoftLogo';
+import { StoreResolver } from '../../extension/feeds/storeResolver';
 import { NuGetSource, SourceKind } from '../../extension/feeds/nugetSource';
 import { SourcePackageCatalog } from '../../extension/feeds/packageCatalog';
 import { readAppFile } from '../../extension/formats/appFile';
@@ -103,7 +103,7 @@ async function main(): Promise<void> {
 
 async function lookUpIcons(http: HttpClient, apps: NuGetSource): Promise<void> {
     const started = Date.now();
-    const icons = new IconResolver({
+    const icons = new StoreResolver({
         catalog: new AppSourceCatalog(http),
         storage: { read: () => Promise.resolve(undefined), write: () => Promise.resolve() },
         microsoftLogo: () => loadMicrosoftLogo([apps]),
@@ -121,6 +121,8 @@ async function lookUpIcons(http: HttpClient, apps: NuGetSource): Promise<void> {
     for (const [appId, icon] of found) {
         log(`  ${appId}: ${icon ? `${icon.tile ? '[tile] ' : ''}${icon.url.slice(0, 100)}` : 'none'}`);
     }
+    const listing = await icons.listing({ appId: '0ecdfda1-ed72-415c-b929-093b2e2e98ad', publisher: 'Continia Software' });
+    log(`Listing: ${listing ? `${listing.url} (version ${listing.version ?? '?'})` : 'none'}`);
 }
 
 main().catch((error: unknown) => {

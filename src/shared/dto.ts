@@ -267,3 +267,10 @@ export interface IconRequestDto {
     readonly appId: string;
     readonly publisher: string;
 }
+
+export interface ListingDto {
+    readonly url: string;
+    readonly version: string | undefined;
+    readonly helpUrl: string | undefined;
+    readonly supportUrl: string | undefined;
+}

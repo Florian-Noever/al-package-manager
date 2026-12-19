@@ -106,6 +106,7 @@
                     <dt>Publisher</dt><dd>{{ details.publisher || '—' }}</dd>
                     <dt>Sources</dt><dd>{{ details.sources.join(', ') || '—' }}</dd>
                     <template v-if="details.versions"><dt>Versions</dt><dd>{{ details.versions.length }}</dd></template>
+                    <template v-if="listing?.version"><dt>On AppSource</dt><dd>{{ listing.version }}</dd></template>
                     <template v-if="details.manifest">
                         <dt>Runtime</dt><dd>{{ details.manifest.runtime || '—' }}</dd>
                         <dt>Target</dt><dd>{{ details.manifest.target || '—' }}</dd>
@@ -126,6 +127,17 @@
                         @click="store.openExternal(link.url)"
                     >
                         {{ link.label }}<SvgIcon :icon="Icon.linkExternal" />
+                    </button>
+                </div>
+                <div v-if="listing" class="links store">
+                    <button type="button" class="link" :title="listing.url" @click="store.openExternal(listing.url)">
+                        View on AppSource<SvgIcon :icon="Icon.linkExternal" />
+                    </button>
+                    <button v-if="listing.helpUrl" type="button" class="link" :title="listing.helpUrl" @click="store.openExternal(listing.helpUrl)">
+                        Help<SvgIcon :icon="Icon.linkExternal" />
+                    </button>
+                    <button v-if="listing.supportUrl" type="button" class="link" :title="listing.supportUrl" @click="store.openExternal(listing.supportUrl)">
+                        Support<SvgIcon :icon="Icon.linkExternal" />
                     </button>
                 </div>
                 <div v-if="details.manifestState !== 'loaded' && details.selectedVersion" class="more">
@@ -196,6 +208,7 @@ const versionGroups = computed(() => {
 
 const canAct = computed(() => !store.busy.value && Boolean(details.value?.selectedVersion) && Boolean(details.value?.packageId));
 const selectedVersion = computed(() => details.value?.versions?.find(version => version.text === details.value?.selectedVersion));
+const listing = computed(() => (details.value?.appId ? store.listings.get(details.value.appId.toLowerCase()) ?? undefined : undefined));
 
 function onVariant(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;

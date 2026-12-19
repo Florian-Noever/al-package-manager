@@ -105,9 +105,14 @@ function respond(message: { type: string } & Record<string, unknown>): void {
             });
             break;
         }
-        case 'select':
-            post({ type: ExtensionMessageType.details, payload: details(message.key as string, message.version as string | undefined) });
+        case 'select': {
+            const selected = details(message.key as string, message.version as string | undefined);
+            post({ type: ExtensionMessageType.details, payload: selected });
+            if (selected.appId && selected.publisher === 'Continia Software') {
+                post({ type: ExtensionMessageType.listing, payload: { appId: selected.appId, listing: { url: 'https://appsource.microsoft.com/en-us/product/dynamics-365-business-central/', version: '29.2.1.286565', helpUrl: 'https://docs.continia.com/', supportUrl: undefined } } });
+            }
             break;
+        }
         case 'icons':
             post({
                 type: ExtensionMessageType.icons,

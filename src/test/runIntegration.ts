@@ -29,7 +29,7 @@ async function main(): Promise<void> {
         'alpm.countryRegion': 'w1',
         'alpm.restore.onOpen': 'off',
         'alpm.download.preferSource': false,
-        'alpm.icons.enabled': false,
+        'alpm.appSource.lookup': false,
     }, null, 2));
     const userData = mkdtempSync(join(tmpdir(), 'alpm-user-'));
     mkdirSync(join(userData, 'User'), { recursive: true });

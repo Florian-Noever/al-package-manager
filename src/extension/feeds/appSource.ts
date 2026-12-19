@@ -2,8 +2,10 @@ import { mapWithConcurrency } from '../../shared/concurrency';
 import { isGuid, normalizeAppId } from '../../shared/packageId';
 
 import type { HttpClient } from './http';
+import type { ListingDto } from '../../shared/dto';
 
 export const APPSOURCE_CATALOG = 'https://catalogapi.azure.com/offers';
+export const APPSOURCE_PRODUCT = 'https://appsource.microsoft.com/en-us/product/dynamics-365-business-central/';
 export const APPS_PER_REQUEST = 15;
 
 const API_VERSION = '2018-08-01-beta';
@@ -15,6 +17,7 @@ export interface StoreOffer {
     readonly appId: string | undefined;
     readonly publisher: string;
     readonly icon: string | undefined;
+    readonly listing: ListingDto | undefined;
 }
 
 export class AppSourceCatalog {
@@ -26,17 +29,17 @@ export class AppSourceCatalog {
         this.endpoint = endpoint;
     }
 
-    public async iconsForApps(appIds: readonly string[], signal?: AbortSignal): Promise<Map<string, string>> {
+    public async offersForApps(appIds: readonly string[], signal?: AbortSignal): Promise<Map<string, StoreOffer>> {
         const ids = [...new Set(appIds.map(normalizeAppId).filter(isGuid))];
         const batches = Array.from({ length: Math.ceil(ids.length / APPS_PER_REQUEST) }, (_, index) => ids.slice(index * APPS_PER_REQUEST, (index + 1) * APPS_PER_REQUEST));
         const answers = await mapWithConcurrency(batches, PARALLEL_REQUESTS, batch => this.query(batch.map(id => `contains(legacyId,'${id}')`).join(' or '), 50, signal));
-        const icons = new Map<string, string>();
+        const offers = new Map<string, StoreOffer>();
         for (const offer of answers.flat()) {
-            if (offer.appId && offer.icon && ids.includes(offer.appId) && !icons.has(offer.appId)) {
-                icons.set(offer.appId, offer.icon);
+            if (offer.appId && ids.includes(offer.appId) && (!offers.has(offer.appId) || (!offers.get(offer.appId)?.icon && offer.icon))) {
+                offers.set(offer.appId, offer);
             }
         }
-        return icons;
+        return offers;
     }
 
     public async iconForPublisher(publisher: string, signal?: AbortSignal): Promise<string | undefined> {
@@ -65,12 +68,22 @@ export function toOffer(value: unknown): StoreOffer {
     const legacyId = typeof record.legacyId === 'string' ? record.legacyId : '';
     const appId = APP_ID_IN_LEGACY_ID.exec(legacyId)?.[1];
     const icons = asRecord(record.iconFileUris);
-    const icon = [icons.medium, icons.small, icons.large].find((each): each is string => typeof each === 'string' && /^https:\/\//i.test(each));
+    const icon = [icons.medium, icons.small, icons.large].find(isHttps);
     return {
         appId: appId ? normalizeAppId(appId) : undefined,
         publisher: typeof record.publisherDisplayName === 'string' ? record.publisherDisplayName : '',
         icon,
+        listing: appId ? {
+            url: `${APPSOURCE_PRODUCT}${encodeURIComponent(legacyId)}`,
+            version: typeof record.offerVersion === 'string' && record.offerVersion !== '' ? record.offerVersion : undefined,
+            helpUrl: isHttps(record.helpLink) ? record.helpLink : undefined,
+            supportUrl: isHttps(record.supportUri) ? record.supportUri : undefined,
+        } : undefined,
     };
+}
+
+function isHttps(value: unknown): value is string {
+    return typeof value === 'string' && /^https:\/\//i.test(value);
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
