@@ -53,6 +53,44 @@ export class FileSystemError extends Error {
 
 const userValues = new Map<string, unknown>();
 const workspaceValues = new Map<string, unknown>();
+const files = new Map<string, Uint8Array>();
+
+export function setFiles(entries: Record<string, string>): void {
+    for (const [path, content] of Object.entries(entries)) {
+        files.set(path, new TextEncoder().encode(content));
+    }
+}
+
+function childrenOf(path: string): [string, number][] {
+    const prefix = `${path.replace(/\/+$/, '')}/`;
+    const children = new Map<string, number>();
+    for (const file of files.keys()) {
+        if (file.startsWith(prefix)) {
+            const [name, ...rest] = file.slice(prefix.length).split('/');
+            if (name) {
+                children.set(name, rest.length > 0 ? FileType.Directory : FileType.File);
+            }
+        }
+    }
+    return [...children];
+}
+
+const fs = {
+    readDirectory: (uri: URI): Promise<[string, number][]> => {
+        const children = childrenOf(uri.path);
+        return children.length > 0 ? Promise.resolve(children) : Promise.reject(new FileSystemError(`${uri.path} not found`, 'FileNotFound'));
+    },
+    readFile: (uri: URI): Promise<Uint8Array> => {
+        const content = files.get(uri.path);
+        return content ? Promise.resolve(content) : Promise.reject(new FileSystemError(`${uri.path} not found`, 'FileNotFound'));
+    },
+    stat: (uri: URI): Promise<{ type: number }> => {
+        if (files.has(uri.path)) {
+            return Promise.resolve({ type: FileType.File });
+        }
+        return childrenOf(uri.path).length > 0 ? Promise.resolve({ type: FileType.Directory }) : Promise.reject(new FileSystemError(`${uri.path} not found`, 'FileNotFound'));
+    },
+};
 
 export function setConfiguration(values: Record<string, unknown>, scope: 'user' | 'workspace' = 'user'): void {
     const target = scope === 'user' ? userValues : workspaceValues;
@@ -79,6 +117,7 @@ export const workspace = {
     },
     getWorkspaceFolder: () => undefined,
     asRelativePath: (value: URI | string) => (typeof value === 'string' ? value : value.path),
+    fs,
 };
 
 export const window = {};
@@ -89,4 +128,5 @@ export const commands = {};
 export function resetMocks(): void {
     userValues.clear();
     workspaceValues.clear();
+    files.clear();
 }

@@ -50,6 +50,9 @@
     "activationEvents": [
         "workspaceContains:app.json",
         "workspaceContains:*/app.json",
+        "workspaceContains:*/*/app.json",
+        "workspaceContains:.AL-Go/settings.json",
+        "workspaceContains:*/.AL-Go/settings.json",
         "onWebviewPanel:alpm.manager"
     ],
     "main": "./out/extension.js",
@@ -353,9 +356,9 @@
                 "alpm.appJson.searchDepth": {
                     "type": "integer",
                     "order": 10,
-                    "default": 1,
+                    "default": 2,
                     "minimum": 0,
-                    "markdownDescription": "How deep to look for `app.json` files below each workspace folder. `0` checks the folder itself, `1` also its direct subfolders, and so on.",
+                    "markdownDescription": "How deep to look for `app.json` files below each workspace folder. `0` checks the folder itself, `1` also its direct subfolders, and so on. Apps listed in the `appFolders`, `testFolders` and `bcptTestFolders` of an AL-Go project's `.AL-Go/settings.json` are found at any depth.",
                     "scope": "window"
                 },
                 "alpm.appJson.exclude": {

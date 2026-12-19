@@ -11,3 +11,4 @@
 - The details pane marks versions that need a newer Business Central than your app, preselects the newest one that fits, and asks before installing one that doesn't.
 - `app.json` shows above each dependency whether it is installed, missing or has an update, with one-click restore and update.
 - GitHub Packages feeds are listed through GitHub's REST API, so Browse shows their packages.
+- Finds the apps of AL-Go repositories with several projects: `app.json` is looked for two folders deep, and every app an AL-Go project lists in `.AL-Go/settings.json` is found wherever it is.

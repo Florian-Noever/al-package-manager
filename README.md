@@ -66,7 +66,7 @@ Install and Download work on the selected app. With the default, that is the app
 | `alpm.feeds.public` | `array` | Microsoft's three feeds | Sources that need no sign-in. Each has `name`, `url` and optional `enabled`, `browse` and `restore` |
 | `alpm.feeds.private` | `array` | `[]` | Sources that need sign-in. Each also has `authentication` (`basic`, `browser`, `microsoft` or `github`) and optional `username`, `tenant` and `provider` |
 | `alpm.feeds.useAlNugetFeeds` | `boolean` | `true` | Also use `al.nugetFeeds`, and honour `al.useOnlyCustomFeeds` |
-| `alpm.appJson.searchDepth` | `integer` | `1` | How deep to look for `app.json`: `0` is the workspace folder itself, `1` also its direct subfolders |
+| `alpm.appJson.searchDepth` | `integer` | `2` | How deep to look for `app.json`: `0` is the workspace folder itself, `1` also its direct subfolders, `2` theirs too. Apps an AL-Go project lists in `.AL-Go/settings.json` are found at any depth |
 | `alpm.appJson.exclude` | `array` | `.git`, `node_modules`, … | Folder names skipped while looking |
 | `alpm.appJson.codeLens` | `boolean` | `true` | Show the status of each dependency above it in `app.json` |
 | `alpm.countryRegion` | `string` | `""` | Country of the Microsoft symbol packages, such as `de` or `w1`. Empty uses `al.symbolsCountryRegion`, and asks if that is empty too |

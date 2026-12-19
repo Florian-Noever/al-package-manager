@@ -90,7 +90,7 @@ export function readSettings(scope?: vscode.ConfigurationScope): AlpmSettings {
         publicFeeds: readFeeds(configuration.get('feeds.public'), publicFromWorkspace),
         privateFeeds: readPrivateFeeds(configuration.get('feeds.private'), privateFromWorkspace),
         useAlNugetFeeds: readBoolean(configuration, 'feeds.useAlNugetFeeds', true),
-        searchDepth: readInteger(configuration, 'appJson.searchDepth', 1, 0, 10),
+        searchDepth: readInteger(configuration, 'appJson.searchDepth', 2, 0, 10),
         exclude: readStrings(configuration.get('appJson.exclude'), ['.git', 'node_modules', '.alpackages', '.snapshots', '.vscode']),
         appJsonCodeLens: readBoolean(configuration, 'appJson.codeLens', true),
         countryRegion: readString(configuration, 'countryRegion', ''),

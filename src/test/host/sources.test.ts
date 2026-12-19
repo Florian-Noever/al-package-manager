@@ -14,7 +14,7 @@ describe('readSettings', () => {
     it('falls back to defaults for wrong types', () => {
         setConfiguration({ 'alpm.appJson.searchDepth': 'deep', 'alpm.dependencyVersion': 'newest', 'alpm.cache.maxSizeMB': 1 });
         const settings = readSettings();
-        expect(settings.searchDepth).toBe(1);
+        expect(settings.searchDepth).toBe(2);
         expect(settings.dependencyVersion).toBe('followAl');
         expect(settings.cacheMaxSizeMB).toBe(256);
         expect(settings.preferSource).toBe(true);
