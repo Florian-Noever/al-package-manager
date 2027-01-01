@@ -604,7 +604,7 @@
         "@types/vscode": "~1.134.0",
         "@types/vscode-webview": "^1.57.5",
         "@vitejs/plugin-vue": "^6.1.2",
-        "@vscode/test-electron": "^3.1.0",
+        "@vscode/test-electron": "^4.0.0",
         "@vscode/vsce": "^4.1.1",
         "@vue/test-utils": "^2.6.0",
         "@vue/tsconfig": "^0.9.1",
